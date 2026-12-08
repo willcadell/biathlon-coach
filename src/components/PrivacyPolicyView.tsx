@@ -29,6 +29,13 @@ export function PrivacyPolicyView() {
             free-text notes, and (if you choose to enter it) heart rate.
           </p>
           <p>
+            <strong>Use and faults.</strong> So that problems can be found and fixed, the app records when it is
+            opened and when something goes wrong: the kind of fault, a status code, the part of the service
+            involved and the time, linked to your account. It holds none of your training data, notes or photos.
+            The people who run 545 Coach see it, along with a list of who has signed up (name, date, club and how
+            recently the account was used). Fault records are deleted after 90 days.
+          </p>
+          <p>
             <strong>Club and coaching relationships.</strong> If you join a club or program, or coach
             one, we store that membership — which club, which program, and whether you're an admin
             coach — so the right people can see the right rosters.

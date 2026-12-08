@@ -1,0 +1,52 @@
+# Weekly: add any new IBU journal articles to the list the app's Library shows, for a person to approve.
+name: Journal articles
+
+on:
+  schedule:
+    - cron: '0 15 * * 1' # Mondays, early morning Pacific
+  workflow_dispatch: # or run it from the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Look for new articles
+        run: node scripts/pull-journal.mjs --out "$RUNNER_TEMP/summary.md"
+
+      - name: Offer them for approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- docs/ibu-journal/tracker.json; then
+            echo "Nothing new."
+            exit 0
+          fi
+          branch=journal/new-articles
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git commit -qm "Library: new journal articles" -- docs/ibu-journal/tracker.json
+          git push -f origin "$branch"
+
+          if [ "$(gh pr list --head "$branch" --state open --json number -q length)" != "0" ]; then
+            echo "The open pull request now has the latest list."
+            exit 0
+          fi
+          if gh pr create --head "$branch" --base main --title "Library: new journal articles" --body-file "$RUNNER_TEMP/summary.md"; then
+            exit 0
+          fi
+          # The repository does not let Actions open pull requests: ask through an issue, with a link that does it.
+          if [ "$(gh issue list --state open --search 'New journal articles to approve in:title' --json number -q length)" = "0" ]; then
+            printf '\n[Open the pull request](%s/%s/compare/main...%s?expand=1)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$branch" >> "$RUNNER_TEMP/summary.md"
+            gh issue create --title "New journal articles to approve" --body-file "$RUNNER_TEMP/summary.md"
+          fi

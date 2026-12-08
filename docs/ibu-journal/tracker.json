@@ -21,7 +21,11 @@
           "issuuDoc": "jobc_issue1_nbxe9687",
           "relevance": "shooting",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "shooting",
+            "training"
+          ]
         },
         {
           "title": "Siegfried Mazet speaks about Race Preparation",
@@ -30,7 +34,11 @@
           "issuuDoc": "jobc_issue1_qigu2910",
           "relevance": "season",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "racing",
+            "coaching"
+          ]
         },
         {
           "title": "Ready, Set, Go! Mental Preparation for Competitions",
@@ -39,7 +47,11 @@
           "issuuDoc": "jobc_issue1_ksrw3471",
           "relevance": "mental",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "mental",
+            "racing"
+          ]
         },
         {
           "title": "Pacing Patterns in Biathlon Sprints",
@@ -48,7 +60,11 @@
           "issuuDoc": "jobc_issue1_frcm6639",
           "relevance": "maybe",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "racing",
+            "training"
+          ]
         },
         {
           "title": "Fueling on Competition Days",
@@ -57,7 +73,10 @@
           "issuuDoc": "jobc_issue1_ybis8636",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "recovery"
+          ]
         },
         {
           "title": "Sleep - A Main Pillar of Recovery",
@@ -66,9 +85,13 @@
           "issuuDoc": "jobc_issue1_rnhy7510",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "recovery"
+          ]
         }
-      ]
+      ],
+      "added": "2026-10-17"
     },
     {
       "number": 2,
@@ -83,7 +106,10 @@
           "issuuDoc": "jobc_issue2_10.71006dhfa7074",
           "relevance": "shooting",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "shooting"
+          ]
         },
         {
           "title": "Coaching the female biathlete",
@@ -92,7 +118,10 @@
           "issuuDoc": "jobc_issue2_10.71006pere2823",
           "relevance": "maybe",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "coaching"
+          ]
         },
         {
           "title": "Sandra Flunger speaks about Swiss team preparation for Milano Cortina 2026",
@@ -101,7 +130,11 @@
           "issuuDoc": "jobc_issue2_10.71006czhe1498_",
           "relevance": "season",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "racing",
+            "coaching"
+          ]
         },
         {
           "title": "Altitude preparations for the biathlon events at the Olympics Milano Cortina 2026",
@@ -110,7 +143,11 @@
           "issuuDoc": "jobc_issue2_10.71006jxfy5600_",
           "relevance": "season",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "training",
+            "racing"
+          ]
         },
         {
           "title": "Athlete monitoring - the foundation for informed decision-making",
@@ -119,7 +156,11 @@
           "issuuDoc": "jobc_issue2_10.71006vrpv5594",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "training",
+            "coaching"
+          ]
         },
         {
           "title": "The impact of pole length on performance",
@@ -128,9 +169,13 @@
           "issuuDoc": "jobc_issue2_10.71006aogc9524_",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "equipment"
+          ]
         }
-      ]
+      ],
+      "added": "2026-10-17"
     },
     {
       "number": 3,
@@ -145,7 +190,11 @@
           "issuuDoc": "jobc_issue3_10.71006yftc5525",
           "relevance": "shooting",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "shooting",
+            "mental"
+          ]
         },
         {
           "title": "Tapering and peaking for biathlon competition",
@@ -154,7 +203,11 @@
           "issuuDoc": "jobc_issue3_10.71006skip4500",
           "relevance": "season",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "training",
+            "racing"
+          ]
         },
         {
           "title": "Jonne Kahkonen speaks about his coaching philosophy",
@@ -163,7 +216,10 @@
           "issuuDoc": "jobc_issue3_10.71006fohg4997",
           "relevance": "maybe",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "coaching"
+          ]
         },
         {
           "title": "Mental health in biathlon: the role of the coach",
@@ -172,7 +228,11 @@
           "issuuDoc": "jobc_issue3_10.71006nhxm2603",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "mental",
+            "coaching"
+          ]
         },
         {
           "title": "Underperformance syndrome in endurance sports",
@@ -181,9 +241,14 @@
           "issuuDoc": "jobc_issue3_10.71006cqes5160",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "recovery",
+            "training"
+          ]
         }
-      ]
+      ],
+      "added": "2026-10-17"
     },
     {
       "number": 4,
@@ -198,7 +263,10 @@
           "issuuDoc": "jobc_issue4_10.71006_sgmv2318",
           "relevance": "season",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "training"
+          ]
         },
         {
           "title": "Sverre Roiseland speaks about the Olympics Milano Cortina 2026",
@@ -207,9 +275,14 @@
           "issuuDoc": "jobc_issue4_10.71006_hunx8891",
           "relevance": "maybe",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "racing",
+            "coaching"
+          ]
         }
-      ]
+      ],
+      "added": "2026-10-17"
     },
     {
       "number": 5,
@@ -224,7 +297,10 @@
           "issuuDoc": "jobc_issue5_10.71006_pmcs3564",
           "relevance": "shooting",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "shooting"
+          ]
         },
         {
           "title": "Performance determinants across different biathlon competitions",
@@ -233,7 +309,11 @@
           "issuuDoc": "jobc_issue5_10.71006_trnn7439",
           "relevance": "shooting",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "shooting",
+            "racing"
+          ]
         },
         {
           "title": "Christophe Vassallo speaks about the success factors of the French Biathlon Team",
@@ -242,7 +322,11 @@
           "issuuDoc": "jobc_issue5_10.71006_febo4449",
           "relevance": "maybe",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "coaching",
+            "racing"
+          ]
         },
         {
           "title": "Day-to-Day training load management in biathlon",
@@ -251,7 +335,11 @@
           "issuuDoc": "jobc_issue5_10.71006_wwpy6967",
           "relevance": "season",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "training",
+            "recovery"
+          ]
         },
         {
           "title": "Coach vulnerability",
@@ -260,7 +348,11 @@
           "issuuDoc": "jobc_issue5_10.71006_uejl3175",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "coaching",
+            "mental"
+          ]
         },
         {
           "title": "Soft skills - hard impact",
@@ -269,9 +361,13 @@
           "issuuDoc": "jobc_issue5_10.71006_ztdg2875",
           "relevance": "none",
           "status": "unread",
-          "note": ""
+          "note": "",
+          "tags": [
+            "coaching"
+          ]
         }
-      ]
+      ],
+      "added": "2026-10-17"
     },
     {
       "number": 6,
@@ -288,39 +384,61 @@
           "relevance": "shooting",
           "status": "read",
           "issuuDoc": "ibu_jobc_issue_6_july_2026_journal-_556c0beddf815f",
-          "proposal": "proposals/2026-10-issue-6.md"
+          "proposal": "proposals/2026-10-issue-6.md",
+          "tags": [
+            "shooting"
+          ]
         },
         {
           "title": "From Preparation to Performance: Jean-Marc Chabloz lessons from Milano Cortina",
           "doi": "10.71006/HHGV1360",
           "relevance": "season",
-          "status": "unread"
+          "status": "unread",
+          "tags": [
+            "racing",
+            "coaching"
+          ]
         },
         {
           "title": "The Evolution of Biathlon Training: Lessons Learned from the 2026 Winter Olympics",
           "doi": "10.71006/XXGP7986",
           "relevance": "season",
-          "status": "unread"
+          "status": "unread",
+          "tags": [
+            "training"
+          ]
         },
         {
           "title": "Altitude preparation for the Olympic biathlon competitions: Lessons from Antholz 2026",
           "doi": "10.71006/LJHU3371",
           "relevance": "season",
-          "status": "unread"
+          "status": "unread",
+          "tags": [
+            "training",
+            "racing"
+          ]
         },
         {
           "title": "Coaching inside out: Why mindfulness matters",
           "doi": "10.71006/DVZR7371",
           "relevance": "mental",
-          "status": "unread"
+          "status": "unread",
+          "tags": [
+            "mental",
+            "coaching"
+          ]
         },
         {
           "title": "Alpes 2023 - The Olympic venue",
           "doi": "10.71006/DAIA5913",
           "relevance": "none",
-          "status": "unread"
+          "status": "unread",
+          "tags": [
+            "racing"
+          ]
         }
-      ]
+      ],
+      "added": "2026-10-17"
     }
   ],
   "issuuPattern": {

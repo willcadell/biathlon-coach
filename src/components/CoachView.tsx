@@ -20,6 +20,8 @@ import { ProgramGoalsTracker } from './ProgramGoalsTracker'
 import { logPlatformAccess, platformClubs, recentPlatformAccess, type AccessEntry } from '../lib/platformAdmin'
 import { AnnounceSheet } from './AnnounceSheet'
 import { FeedView } from './FeedView'
+import { PlatformOverview } from './PlatformOverview'
+import { NewArticlesNote } from './NewArticlesNote'
 import { errorMessage } from '../lib/errors'
 import { PageTitle } from './LibraryLink'
 import { getShootingDirection } from '../lib/auth'
@@ -998,7 +1000,7 @@ export function CoachView({ session, onIdentityChanged }: Props) {
 
       <ProgramGoalsTracker clubs={clubs} />
 
-      {(clubs.length > 0 || (personal ?? []).length > 0) && <FeedView role="coach" clubs={clubs} />}
+      {clubs.length > 0 || (personal ?? []).length > 0 ? <FeedView role="coach" clubs={clubs} /> : <NewArticlesNote />}
     </>
   )
 }
@@ -1315,6 +1317,8 @@ export function PlatformAdminView({ onBack }: { onBack: () => void }) {
         club's coach list and you can't change anything. Each club or athlete you open is logged, and the
         athlete can see that it happened.
       </div>
+      <PlatformOverview />
+      <h2>Clubs</h2>
       {error && <div className="notice error">{error}</div>}
       {clubs === null && !error && <p className="meta">Loading…</p>}
       {clubs?.map((c) => (

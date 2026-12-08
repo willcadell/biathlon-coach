@@ -7,8 +7,8 @@ import { BookOpenIcon } from './icons'
 export const IBU_LIBRARY_URL = 'https://www.ibuacademy.com/science/journal'
 
 /** What the library was opened about: an advice finding, to show its entries,
- *  or a time of year, to open filtered to it. */
-export type LibraryAbout = { findingId: FindingId; title: string } | { phase: SeasonPhase }
+ *  a time of year, to open filtered to it, or the latest journal articles. */
+export type LibraryAbout = { findingId: FindingId; title: string } | { phase: SeasonPhase } | { articles: true }
 
 /** Set by the app to open the in-app library. Without it (outside the signed-in
  *  app) the links fall back to the IBU's own journal page. */

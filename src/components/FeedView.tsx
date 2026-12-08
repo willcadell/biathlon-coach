@@ -6,6 +6,7 @@ import { buildTargetShareImage, tierFor } from '../lib/share'
 import { buildComboImage, buildMetalSessionImage, buildRaceImage } from '../lib/shareMetal'
 import { postedBouts, postedHeadline, postedWorkout } from '../lib/metalSummary'
 import { ClubLogo } from './ClubLogo'
+import { NewArticlesNote } from './NewArticlesNote'
 import { TargetPlot } from './TargetPlot'
 import { formatValue, goalTitle } from '../lib/goalProgress'
 import { CoachMark, CowbellIcon, DryfireIcon, RaceMedalIcon, RangeIcon, TrashIcon, TrophyIcon } from './icons'
@@ -414,7 +415,8 @@ export function FeedView({ role, clubs }: { role: 'athlete' | 'coach'; clubs?: {
 
   // An athlete in no club has no feed to show, and no reason to see a heading
   // for one.
-  if (role === 'athlete' && (memberships === null || memberships.length === 0)) return null
+  // The library's news still reaches them.
+  if (role === 'athlete' && (memberships === null || memberships.length === 0)) return memberships === null ? null : <NewArticlesNote />
 
   const multipleClubs = role === 'coach' ? (clubs?.length ?? 0) > 1 : (memberships?.length ?? 0) > 1
 
@@ -446,6 +448,7 @@ export function FeedView({ role, clubs }: { role: 'athlete' | 'coach'; clubs?: {
         </p>
       )}
       {error && <div className="notice error">{error}</div>}
+      <NewArticlesNote />
       {posts === null && !error && <p className="meta">Loading…</p>}
       {posts?.length === 0 && (
         <p className="meta">

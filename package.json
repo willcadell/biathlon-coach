@@ -9,7 +9,7 @@
     "prebuild": "node scripts/copy-ort.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host",
-    "test": "npm run test:logic && npm run test:sensor",
+    "test": "npm run test:logic && npm run test:sensor && npm run test:sw && npm run test:journal",
     "typecheck": "tsc -b",
     "cv-check": "esbuild test/cv-check.ts --bundle --format=esm --platform=node --packages=external --log-level=error --outfile=node_modules/.cache/cv-check.mjs && node node_modules/.cache/cv-check.mjs",
     "cv-progress": "esbuild test/cv-progress.ts --bundle --format=esm --platform=node --packages=external --log-level=error --outfile=node_modules/.cache/cv-progress.mjs && node node_modules/.cache/cv-progress.mjs",
@@ -21,7 +21,9 @@
     "cv-tune": "esbuild test/cv-tune.ts --bundle --format=esm --platform=node --packages=external --log-level=error --outfile=node_modules/.cache/cv-tune.mjs && node node_modules/.cache/cv-tune.mjs",
     "test:logic": "esbuild test/logic.ts --bundle --format=esm --platform=node --log-level=error --outfile=node_modules/.cache/logic.mjs && node node_modules/.cache/logic.mjs",
     "test:sensor": "esbuild test/sensor.ts --bundle --format=esm --platform=node --packages=external --log-level=error --outfile=node_modules/.cache/sensor.mjs && node node_modules/.cache/sensor.mjs",
-    "ml-export": "esbuild ml/export_dataset.ts --bundle --format=esm --platform=node --packages=external --log-level=error --outfile=node_modules/.cache/ml-export.mjs && node node_modules/.cache/ml-export.mjs"
+    "ml-export": "esbuild ml/export_dataset.ts --bundle --format=esm --platform=node --packages=external --log-level=error --outfile=node_modules/.cache/ml-export.mjs && node node_modules/.cache/ml-export.mjs",
+    "test:sw": "node test/sw.mjs",
+    "test:journal": "node test/journal.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.124.0",

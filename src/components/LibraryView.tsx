@@ -4,6 +4,7 @@ import {
   type Focus, type LibraryEntry,
 } from '../lib/library'
 import { SEASON_PHASE_LABEL, seasonPhase, type SeasonPhase } from '../lib/seasonPhase'
+import { ArticleList } from './ArticleList'
 import { AppMark } from './icons'
 import { Diagram, SeasonRibbon } from './LibraryDiagrams'
 import { IBU_LIBRARY_URL, type LibraryAbout } from './LibraryLink'
@@ -102,6 +103,7 @@ export function LibraryView({
   const now = seasonPhase(new Date())
   const [phase, setPhase] = useState<SeasonPhase | 'all'>(about && 'phase' in about ? about.phase : now)
   const [focus, setFocus] = useState<Focus | 'all'>('all')
+  const [view, setView] = useState<'advice' | 'articles'>(about && 'articles' in about ? 'articles' : 'advice')
 
   const presentFocus = useMemo(
     () => (Object.keys(FOCUS_LABEL) as Focus[]).filter((f) => ENTRIES.some((e) => e.focus === f)),
@@ -119,6 +121,13 @@ export function LibraryView({
         <AppMark size={26} />
         <h1 style={{ margin: 0 }}>Library</h1>
       </div>
+      <div className="seg range-blue filled" role="group" aria-label="What to read" style={{ marginTop: 12 }}>
+        {(['advice', 'articles'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'advice' ? 'Advice' : 'Articles'}</button>
+        ))}
+      </div>
+      {view === 'articles' ? <ArticleList /> : (
+      <>
       <p className="lede" style={{ marginTop: 8 }}>
         Shooting advice from the IBU’s own publications, set out by the time of year and by what you are working on.
         Each entry is a summary in our words and names its source; the full references are at the end.
@@ -192,6 +201,8 @@ export function LibraryView({
           Browse the IBU’s Journal of Biathlon Coaching
         </a>.
       </p>
+      </>
+      )}
     </>
   )
 }

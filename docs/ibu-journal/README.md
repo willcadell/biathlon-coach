@@ -9,6 +9,15 @@ It finds and summarises; a person decides what ships.
   `tracker.json` under `catalogue`.
 - State: `tracker.json` (what has been seen and read). Output: `proposals/`.
 
+## Two jobs
+
+- **The article list** is kept by `scripts/pull-journal.mjs`, run every Monday on GitHub
+  (`.github/workflows/journal-articles.yml`). It adds new articles' titles, links and
+  topics to `tracker.json` and opens a pull request; merging it publishes them to the app.
+- **The reading** below is the monthly job: it reads the shooting articles (including
+  any the weekly job added with `status: "pending"`) and proposes changes to advice and
+  drills.
+
 ## Rules for whoever runs this
 
 1. **Never edit `src/lib/training.ts` or `src/lib/diagnostics.ts`.** Write a proposal
@@ -67,6 +76,11 @@ It finds and summarises; a person decides what ships.
 7. **Update `tracker.json`:** add the issue, mark each shooting article
    `read`/`unreadable`/`pending`, set `lastChecked` to today, and point
    `proposal` at the file you wrote. If nothing is new, only update `lastChecked`.
+   The app's Library lists these articles (`src/lib/articles.ts`), so for a new issue
+   also give the issue `"added": "<today, YYYY-MM-DD>"` and each article a `title`,
+   its IBU `url`, and `tags`: one or more of `shooting`, `training`, `racing`,
+   `mental`, `coaching`, `recovery`, `equipment`. Athletes see the new articles (and a
+   note in their feed) once a person commits and deploys the updated file.
 8. **Report** in one short message: new issues found, articles read, ideas worth
    acting on, anything unreadable. If nothing is new, say that and stop.
 

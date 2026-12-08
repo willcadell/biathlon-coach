@@ -25,6 +25,27 @@ export async function platformClubs(): Promise<Club[]> {
   return (data ?? []).map((c) => ({ id: c.id, name: c.name, joinCode: '', isAdmin: false, logoPath: c.logo_path }))
 }
 
+export interface PlatformStats {
+  totals: { accounts: number; athletes: number; coaches: number; clubs: number }
+  active7: number
+  active30: number
+  /** The last twelve weeks, oldest first; `week` is its Monday. */
+  weeks: { week: string; signups: number; workouts: number; precision: number; metal: number }[]
+  /** The latest sign-ups, newest first. */
+  signups: { name: string; joined: string; athlete: boolean; coach: boolean; club: string | null; workouts: number; lastActive: string | null }[]
+  problems: {
+    counts: { kind: string; status: number | null; n: number; people: number }[]
+    latest: { kind: string; status: number | null; detail: string | null; at: string; name: string }[]
+  }
+}
+
+/** Sign-ups, use and problems, for the platform admin. The database refuses anyone else. */
+export async function platformStats(): Promise<PlatformStats> {
+  const { data, error } = await supabase.rpc('platform_stats')
+  if (error) throw error
+  return data as PlatformStats
+}
+
 export type AccessAction = 'open_club' | 'open_athlete'
 
 /** Records that a club or an athlete was opened. Called by the platform

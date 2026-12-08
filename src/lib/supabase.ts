@@ -20,10 +20,17 @@ export function devModeOn(): boolean {
   }
 }
 
+type RequestObserver = (path: string, status: number) => void
+let observer: RequestObserver | null = null
+/** Told about requests that fail: the server's error status, or 0 when it could not be reached. */
+export function setRequestObserver(fn: RequestObserver): void {
+  observer = fn
+}
+
 /** Tells the database which mode each data request is in. The server only
  *  honours it for accounts listed in dev_users, so it can't be used to
  *  reach test data by anyone else. */
-const modeAwareFetch: typeof fetch = (input, init) => {
+const modeAwareRequest: typeof fetch = (input, init) => {
   const requestUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   if (!devModeOn() || !requestUrl.includes('/rest/v1/')) return fetch(input, init)
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
@@ -31,4 +38,16 @@ const modeAwareFetch: typeof fetch = (input, init) => {
   return fetch(input, { ...init, headers })
 }
 
-export const supabase = createClient(url, anonKey, { global: { fetch: modeAwareFetch } })
+const observedFetch: typeof fetch = async (input, init) => {
+  const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).pathname
+  try {
+    const res = await modeAwareRequest(input, init)
+    if (res.status >= 500) observer?.(path, res.status)
+    return res
+  } catch (e) {
+    if ((e as Error)?.name !== 'AbortError') observer?.(path, 0)
+    throw e
+  }
+}
+
+export const supabase = createClient(url, anonKey, { global: { fetch: observedFetch } })

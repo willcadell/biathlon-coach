@@ -24,6 +24,8 @@ import { ACROSS_STAGES, acrossScore, clock, scoreNationalTest, stageSecondsFromT
 import type { NationalTestStage } from '../src/lib/types.ts'
 import { formatRangeTime, fromLocalInput, rangeTimeNote, toLocalInput } from '../src/lib/time.ts'
 import { timeline } from '../src/lib/metal.ts'
+import { enqueue, scrub, type AppEvent } from '../src/lib/telemetryCore.ts'
+import { ARTICLES, ARTICLE_TAGS, articlesFrom, issueLabel, newArticles } from '../src/lib/articles.ts'
 import { formatKm, parseKm, pastStageTime, shiftStageTimes } from '../src/lib/race.ts'
 import { PX_PER_MM, STRIDE, findPeaks, modelInput, onTarget, peakToPhoto, planeToPhoto, viewFor, normalise } from '../src/lib/holeModelCore.ts'
 import { toTargetPlane } from '../src/lib/geometry.ts'
@@ -1097,6 +1099,35 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   const now = Date.parse('2026-12-07T20:00:00.000Z')
   ok('race: a stage added to an old race takes the race date, in stage order', pastStageTime('2026-12-05T17:00:00.000Z', 0, now) === '2026-12-05T17:00:00.000Z' && pastStageTime('2026-12-05T17:00:00.000Z', 3, now) === '2026-12-05T17:03:00.000Z')
   ok('race: a race happening now keeps the moment of entry', pastStageTime('2026-12-07T18:00:00.000Z', 1, now) === undefined)
+}
+
+// Journal articles in the library
+{
+  ok('articles: every listed article links to the IBU and has a known topic', ARTICLES.length >= 31 && ARTICLES.every((a) => a.url.startsWith('https://www.ibuacademy.com/') && a.tags.length > 0 && a.tags.every((t) => (ARTICLE_TAGS as readonly string[]).includes(t))))
+  ok('articles: newest issue first', ARTICLES.every((a, i) => i === 0 || ARTICLES[i - 1].month >= a.month))
+  const made = articlesFrom([
+    { number: 7, date: '2026-11', added: '2026-12-01', articles: [{ title: 'New one', url: 'https://www.ibuacademy.com/x', tags: ['shooting', 'made-up'] }, { title: 'Elsewhere', url: 'https://example.com/x' }, { title: 'No link' }] },
+    { number: 6, date: '2026-06', added: '2026-10-17', articles: [{ title: 'Old one', url: 'https://www.ibuacademy.com/y' }] },
+  ])
+  ok('articles: a link off the IBU site, or no link, is left out; unknown topics are dropped', made.length === 2 && made[0].title === 'New one' && made[0].tags.join() === 'shooting')
+  const today = new Date('2026-12-08T12:00:00Z')
+  ok('articles: a missing link is built from the DOI and the issue', articlesFrom([{ number: 6, date: '2026-06', path: 'issue-6-june-2026', articles: [{ title: 'By DOI', doi: '10.71006/VDOL4813' }] }])[0]?.url === 'https://www.ibuacademy.com/science/journal/issue-6-june-2026/article/journal-article-10.71006VDOL4813')
+  ok('articles: only recent additions are news', newArticles(made, null, today).map((a) => a.title).join() === 'New one')
+  ok('articles: what has been seen is not news again', newArticles(made, '2026-12-01', today).length === 0)
+  ok('articles: an old addition stops being news', newArticles(made, null, new Date('2027-03-01T00:00:00Z')).length === 0)
+  ok('articles: an issue reads as its number and month', issueLabel(made[0]).startsWith('Issue 7 · '))
+}
+
+// Instrumentation: what may leave the phone, and the waiting queue
+{
+  const s = scrub('Failed https://x.supabase.co/rest/v1/workouts?athlete_id=eq.9207e02d-4233-46b4-ac69-71f327f0e785 for a@b.com eyJhbGciOiJIUzI1NiJ9.payload.sig')
+  ok('telemetry: query strings, ids, emails and tokens are removed', !s.includes('?') && !s.includes('9207e02d') && !s.includes('a@b.com') && !s.includes('eyJ') && s.includes('/rest/v1/workouts'))
+  ok('telemetry: a detail is kept short', scrub('x'.repeat(900)).length === 200)
+  const ev = (detail: string): AppEvent => ({ kind: 'error', detail, at: '2026-12-08T00:00:00Z' })
+  ok('telemetry: the same fault back to back is queued once', enqueue([ev('a')], ev('a')).length === 1 && enqueue([ev('a')], ev('b')).length === 2)
+  let q: AppEvent[] = []
+  for (let i = 0; i < 80; i++) q = enqueue(q, ev(String(i)))
+  ok('telemetry: the queue is capped, keeping the newest', q.length === 50 && q[49].detail === '79' && q[0].detail === '30')
 }
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`)
