@@ -91,7 +91,7 @@ export function TermsView() {
 
         <h2>Contact</h2>
         <p style={{ marginBottom: 0 }}>
-          Questions about these terms can be sent to <a href="mailto:will@sparkgeo.com">will@sparkgeo.com</a>.
+          Questions about these terms can be sent to <a href="mailto:545coach@proton.me">545coach@proton.me</a>.
         </p>
         </div>
       </main>
