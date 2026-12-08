@@ -1,6 +1,6 @@
 /**
- * Finds the holes on a precision target with the trained model, running on this device: no Claude call, no key, no
- * connection once the model has been fetched once. See docs/vision-model-plan.md and holeModelCore.ts.
+ * Finds the holes on a precision target with the trained model, running on this device: no
+ * connection needed once the model has been fetched once. See docs/vision-model-plan.md and holeModelCore.ts.
  *
  * The runtime (onnxruntime-web, a 14 MB WebAssembly file) and the model (under 1 MB) are fetched only when a target
  * is first scored, never with the rest of the app, and the service worker keeps them for use at a range with no signal.
@@ -108,9 +108,9 @@ export async function detectWithModel(file: Blob, faceId: string, expectedShots:
   return {
     bulls: [{ ...bull, holes }],
     notes:
-      'Found with the trained model on this device — no Claude call was made. Check every marker: ' +
-      (found < expectedShots ? `it found ${found} of the ${expectedShots} shots, so look for a hole it missed. ` : '') +
-      'where holes overlap it marks one hole, not two.',
+      'Found with the trained model on this device. Check every marker: ' +
+      (found < expectedShots ? `it found ${found} of the ${expectedShots} shots, so look for a hole it missed. Where` : 'where') +
+      ' holes overlap it marks one hole, not two.',
     confidence: found === expectedShots ? 0.75 : 0.5,
   }
 }

@@ -1,7 +1,7 @@
 # Counting shots without Claude: a trained model that runs on the phone
 
 Status: started 2026-11-15. Stages 0 to 3 done: the trained model is in the app as the default shot finder, with the classic
-detector as a fallback. Stage 4 (logging what it guessed) is next.
+detector as a fallback. Stage 5 (removing the Claude option) done 2026-12-08. Stage 4 (logging what it guessed) is next.
 
 ## Why
 
@@ -38,7 +38,8 @@ contribute, so that no Claude call, no API key and no per-photo cost is needed.
      small version file, downloads a newer model once, and the service worker caches it.
 3. **The athlete's correction step stays.** A model is a better first guess, never a replacement for checking. Every
    corrected target remains a labelled example.
-4. **Claude is retired after the gate is passed**, not before. Until then the optional Claude path stays.
+4. **Claude is retired after the gate is passed**, not before. Retired 2026-12-08: the Claude call, the API key setting
+   and the Anthropic library are gone.
 
 ## Timing: the data dries up in race season
 
@@ -90,7 +91,7 @@ not clear it, we do not ship it; we keep the current detector and keep collectin
 | 2 | Port rectification and inference to the browser (lazy-loaded, cached by the service worker) | **done**, see "Shipped" below |
 | 3 | Ship it as the default; keep the athlete correction; version the model file | **done** 2026-11-15, field use now |
 | 4 | Contributions also record which detector or model version guessed and what it guessed, so accuracy in real use is measured. Do this before precision shooting returns, even if the new model has not shipped | a number from real use, for every version |
-| 5 | Remove the Claude call, the API key setting and the Anthropic library | smaller app, no key needed |
+| 5 | Remove the Claude call, the API key setting and the Anthropic library | **done** 2026-12-08 |
 | 6 | Automate retraining as a scheduled job with the gate, once contributions are numerous | no manual retrains |
 
 ## Risks

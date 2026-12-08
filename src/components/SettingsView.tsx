@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { Settings, ShootingDirection } from '../lib/types'
 import { SHOOTING_DIRECTION_LABEL, faceById, TARGET_FACES } from '../lib/types'
 import { ringRadii } from '../lib/scoring'
-import { COST_PER_IMAGE, testApiKey, type KeyCheck } from '../lib/vision'
 import { clearImages, exportAll } from '../lib/db'
 import { downloadJson } from '../lib/download'
 import { DRILLS } from '../lib/training'
@@ -26,18 +25,6 @@ interface Props {
 
 export function SettingsView({ settings, onChange, boutCount, onDataChanged, onBack, contribution, onContributionChange, shootingDirection, onShootingDirectionChange }: Props) {
   const [directionError, setDirectionError] = useState<string | null>(null)
-  const [check, setCheck] = useState<KeyCheck | null>(null)
-  const [checking, setChecking] = useState(false)
-
-  async function runKeyTest() {
-    setChecking(true)
-    setCheck(null)
-    try {
-      setCheck(await testApiKey(settings))
-    } finally {
-      setChecking(false)
-    }
-  }
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) =>
     onChange({ ...settings, [key]: value })
 
@@ -180,76 +167,16 @@ export function SettingsView({ settings, onChange, boutCount, onDataChanged, onB
 
       <h2>Reading photos</h2>
       <div className="card">
-        <label className="field">
-          <span>
-            Anthropic API key
-            <small>Optional. Without it you mark shots by hand and everything else still works.</small>
-          </span>
-          <div className="row">
-            <input
-              type="password" style={{ flex: 1 }} placeholder="sk-ant-…" autoComplete="off" spellCheck={false}
-              value={settings.apiKey}
-              onChange={(e) => {
-                setCheck(null)
-                // Strip every space and line break, not just the ends. Copying a
-                // key out of a terminal or a wrapped file brings them along.
-                set('apiKey', e.target.value.replace(/\s+/g, ''))
-              }}
-            />
-            <button
-              className="secondary" style={{ flex: 'none', width: 'auto' }}
-              onClick={runKeyTest} disabled={checking || !settings.apiKey}
-            >
-              {checking ? 'Testing…' : 'Test'}
-            </button>
-          </div>
-          {settings.apiKey && (
-            <small style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)' }}>
-              {settings.apiKey.length} characters, ending {settings.apiKey.slice(-4)}
-            </small>
-          )}
-        </label>
-
-        {check && (
-          <div className={`notice ${check.ok ? '' : 'error'}`} style={{ marginTop: 10 }}>
-            <strong>{check.ok ? 'Working' : 'Not working'}</strong> — {check.message}
-            {check.fix && <div style={{ marginTop: 6 }}>{check.fix}</div>}
-          </div>
-        )}
-
-        <label className="field">
-          <span>Model</span>
-          <div className="seg">
-            {(['claude-opus-5', 'claude-sonnet-5'] as const).map((m) => (
-              <button key={m} aria-pressed={settings.model === m} onClick={() => set('model', m)}>
-                {m === 'claude-opus-5' ? 'Opus 5' : 'Sonnet 5'}
-              </button>
-            ))}
-          </div>
-          <small style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)' }}>
-            {COST_PER_IMAGE[settings.model]} per photo. Opus reads awkward photos — glare, angle,
-            overlapping holes — more reliably.
-          </small>
-        </label>
-
-        <div className="notice">
-          Your key is stored in this browser only and sent straight to Anthropic from this page.
-          Nothing passes through a server of mine, because there isn't one. Use a key you are happy
-          to keep on your phone, and revoke it if you lose the device.
-        </div>
-
-        <label className="check" style={{ marginTop: 12 }}>
+        <label className="check">
           <input
             type="checkbox"
             checked={settings.localHoleDetection}
             onChange={(e) => set('localHoleDetection', e.target.checked)}
           />
-          Find shots on this device, without Claude
+          Find shots automatically
         </label>
         <small style={{ display: 'block', marginTop: 6, color: 'var(--text-muted)' }}>
-          Free, and no API call at all. The ring is always found this way regardless; this also skips
-          Claude for the shots themselves. Check every marker: it can miss a hole, or mark a merged
-          group as one.
+          Done on this device. Check every marker: it can miss a hole, or mark a merged group as one.
         </small>
 
         {settings.localHoleDetection && (
@@ -284,8 +211,8 @@ export function SettingsView({ settings, onChange, boutCount, onDataChanged, onB
       </h2>
       <div className="card">
         <p>
-          {boutCount} bout{boutCount === 1 ? '' : 's'} and their photos are stored in your account, not
-          this device — sign in anywhere and they're there.
+          {boutCount} bout{boutCount === 1 ? '' : 's'} stored in your account — sign in anywhere and
+          they're there. Photos stay on the device that took them.
         </p>
         <button className="secondary" onClick={download} style={{ marginTop: 8 }}>
           Export everything as JSON

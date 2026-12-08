@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Bout, Bull, Context, PendingTarget, Position, Settings, Workout } from '../lib/types'
 import { PRECISION_SHOTS, settingsContext } from '../lib/types'
 import { bullsToShots, computeMetrics, mmPerUnitFor } from '../lib/geometry'
-import { detectShots, VisionError, COST_PER_IMAGE } from '../lib/vision'
+import { detectShots } from '../lib/vision'
 import { MODEL_FACES } from '../lib/holeModelCore'
 import { aspectOf, forStorage, forThumb, locateBlackInBlob } from '../lib/imaging'
 import { deletePendingTarget, putBout, updateBoutShots } from '../lib/db'
@@ -98,20 +98,14 @@ export function CaptureView({ settings, workout, onSaved, onExit, fixedPosition,
     setImageUrl(urlRef.current)
     setAspect(ratio)
 
-    if (!settings.apiKey && !settings.localHoleDetection) {
+    if (!settings.localHoleDetection) {
       setDetected(null)
-      // No API key means no automatic hole-reading, but the ring itself
-      // doesn't need one — it's found with plain image processing, not
-      // Claude, so the athlete still gets it placed correctly for free.
+      // Marking by hand still gets the ring placed: finding it is plain image processing.
       try {
         const located = await locateBlackInBlob(stored)
         setBulls([located ?? seedBull(ratio)])
         setRingDetected(located !== null)
-        setNotes(
-          located
-            ? 'No API key set, so shots were not read automatically. The ring was still found — tap in your shots.'
-            : 'No API key set, and no aiming mark was found automatically. Place the ring and tap in your shots.',
-        )
+        setNotes(located ? '' : 'No aiming mark was found automatically. Place the ring and tap in your shots.')
       } catch {
         setBulls([seedBull(ratio)])
         setRingDetected(false)
@@ -125,7 +119,7 @@ export function CaptureView({ settings, workout, onSaved, onExit, fixedPosition,
     try {
       // The raw camera file, not `stored`, so the crop pass has real pixels to
       // zoom into — `stored` is already capped at 1400px for on-disk size.
-      const detection = await detectShots(picked, position, settings, ratio, PRECISION_SHOTS)
+      const detection = await detectShots(picked, settings, ratio, PRECISION_SHOTS)
       setDetected(detection.bulls.reduce((n, b) => n + b.holes.length, 0))
       setBulls(detection.bulls.length ? detection.bulls : [seedBull(ratio)])
       setRingDetected(detection.bulls.length > 0)
@@ -134,11 +128,11 @@ export function CaptureView({ settings, workout, onSaved, onExit, fixedPosition,
           ? detection.notes
           : 'Nothing recognisable was found in the photo. Place the ring and tap in your shots.',
       )
-    } catch (e) {
+    } catch {
       setDetected(null)
       setBulls([seedBull(ratio)])
       setRingDetected(false)
-      setError(e instanceof VisionError ? e.message : 'Something went wrong reading the photo.')
+      setError('Something went wrong reading the photo. You can still mark the holes by hand.')
       setNotes('')
     }
     setStage('markup')
@@ -346,12 +340,11 @@ export function CaptureView({ settings, workout, onSaved, onExit, fixedPosition,
       </div>
       {error && <div className="notice error" style={{ marginTop: 10 }}>{error}</div>}
 
-      <p className="meta" style={{ marginTop: 10, textAlign: 'center' }}>
-        {settings.apiKey
-          ? `Read automatically, ${COST_PER_IMAGE[settings.model]} per photo. You correct it before scoring.`
-          : 'No API key set — you will mark the shots by hand. Add a key in Settings to have them found for you.'}
-      </p>
-
+      {!settings.localHoleDetection && (
+        <p className="meta" style={{ marginTop: 10, textAlign: 'center' }}>
+          Automatic reading is off in Settings, so you will mark the shots by hand.
+        </p>
+      )}
     </>
   )
 }

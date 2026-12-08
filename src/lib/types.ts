@@ -583,14 +583,10 @@ export interface Drill {
 }
 
 export interface Settings {
-  /** Anthropic API key, stored locally in this browser only. */
-  apiKey: string
   /** Which printed target face you shoot. Sets the scoring rings and the ruler. */
   targetFaceId: string
   /** Bullet diameter, mm. Decides how much of a ring line a hole can break. */
   bulletDiameterMm: number
-  /** Which Claude model reads the target photos. */
-  model: 'claude-opus-5' | 'claude-sonnet-5'
   /** Sight click value, mm of movement at 50 m per click. Calibrate it. */
   mmPerClick: number
   /**
@@ -600,12 +596,10 @@ export interface Settings {
   aimingMarkMm: number
   /** Right- or left-handed, so bias diagnoses point the right way. */
   handedness: 'right' | 'left'
-  /** Experimental: find shots with plain image processing instead of
-   *  sending the crop to Claude — free and instant, but rougher, and a
-   *  merged cluster is flagged rather than split for you. On by default;
-   *  the ring itself is always found this way regardless of this setting. */
+  /** Find the shots automatically, on this device. On by default; off means marking them by hand.
+   *  The ring itself is found automatically either way. */
   localHoleDetection: boolean
-  /** Which detector the local option uses: the trained model (the default) or the older classic one. The model
+  /** Which detector finds the shots: the trained model (the default) or the older classic one. The model
    *  applies only to target faces it has been trained on; anything else uses the classic detector either way. */
   localDetector: 'model' | 'classic'
 }
@@ -654,8 +648,6 @@ export const settingsContext = (settings: Settings): ScoringContext => ({
 })
 
 export const DEFAULT_SETTINGS: Settings = {
-  apiKey: '',
-  model: 'claude-opus-5',
   // Anschütz biathlon diopters vary; this is a starting guess, not gospel.
   // Use the calibration helper in Settings to replace it with your rifle's value.
   mmPerClick: 2.5,

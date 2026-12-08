@@ -1,4 +1,4 @@
-const UPDATED = 'September 27, 2026'
+const UPDATED = 'December 8, 2026'
 
 export function PrivacyPolicyView() {
   return (
@@ -158,11 +158,8 @@ export function PrivacyPolicyView() {
         <h2>Automatic shot scoring</h2>
         <div className="card" style={{ marginBottom: 0 }}>
           <p style={{ marginTop: 0, marginBottom: 0 }}>
-            If you turn on automatic reading of target photos, the cropped photo is sent to
-            Anthropic's Claude API using an API key you provide yourself. That key is stored only in
-            your own browser and the photo is sent directly from your device to Anthropic — it never
-            passes through our own servers, because we don't operate one for this. You can turn this
-            off entirely and mark shots by hand instead; everything else in the app still works.
+            Shots on a target photo are found on your own device; the photo isn't sent anywhere for
+            this. You can turn it off and mark shots by hand instead.
           </p>
         </div>
 

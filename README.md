@@ -29,28 +29,18 @@ Finishing a session ends on a short completion screen with the session's best
 score, and a way to share it.
 
 **Scores a precision bout.** You photograph the target and pick prone or
-standing. With an API key set, Claude finds the bullet holes and hands you the
-reading to confirm: the screen says how many shots it found, every marker is
-draggable, and the button reads *Confirm and score*. Nothing is scored until you
-say so. Without a key the same screen starts empty and you tap the shots in —
-pinch or use the zoom buttons to see small or overlapping holes while you do.
+standing. The bullet holes are found on the device and handed to you to confirm:
+the screen says how many shots it found, every marker is draggable, and the button
+reads *Confirm and score*. Nothing is scored until you say so. With automatic
+reading turned off in Settings you tap the shots in instead — pinch or use the
+zoom buttons to see small or overlapping holes while you do.
 
-By default the shots are found on the device, with no API call: a small trained model (under 1 MB, built from
-athletes' contributed targets, see `docs/vision-model-plan.md`) reads the target on the ISSF 50 m face and the older
-classical detector covers anything else or steps in if the model cannot run. Settings has a Detector choice between
-them. The two-pass Claude reading below is the optional alternative for athletes who add their own key.
-
-Claude's detection runs in two passes. The first finds where each aiming mark sits, using
-classical image processing on the photo itself (`blackLocator.ts`: threshold, find
-the largest solid dark region, fit an ellipse) — the same answer every time, no
-API call. The second crops the original, full-resolution photo tightly around each
-mark, out to its outermost scoring ring, not just the black, so a shot that landed
-on the white paper is not cropped away, and asks Claude to read the holes from
-those close-up views. Each hole ends up with far more real pixels behind it than a
-whole-sheet photo could give it at the same image-size limit. Where holes overlap,
-the model is told to place the ones it can separate first, working from the edge
-of the group inward, then account for any remaining shots as a merged shape near
-the group's own centre — since a tight group overlaps on itself, not at its edges.
+The aiming mark is found first with classical image processing (`blackLocator.ts`:
+threshold, find the largest solid dark region, fit an ellipse). A small trained
+model (under 1 MB, built from athletes' contributed targets, see
+`docs/vision-model-plan.md`) then reads the holes on the ISSF 50 m face, and the
+older classical detector covers anything else or steps in if the model cannot run.
+Settings has a Detector choice between them.
 
 The green ring is the origin every shot is measured from. Drag it onto the black,
 by its centre or its edge handle, and the scores move with it. The holes stay
@@ -253,9 +243,9 @@ coaches see everyone. If an athlete leaves, the coach stops seeing them.
 | App | React 18 + TypeScript, built with Vite; installable as a PWA (`public/sw.js` caches the app shell) |
 | Accounts | Google sign-in through Supabase Auth |
 | Data | Supabase Postgres — workouts, precision and metal bouts, click log, clubs, programs, memberships, coach assignments, coach notes, feed posts and cowbells |
-| Photos | Supabase Storage — a full image and a thumbnail per bout |
+| Photos | Kept on the device that took them (IndexedDB); older ones are still read from Supabase Storage |
 | Access control | Postgres row-level security, plus `security definer` functions for anything a policy can't express safely |
-| Reading photos | The Anthropic API, called straight from the browser with the athlete's own key |
+| Reading photos | On the device: a trained model run with onnxruntime-web, or a classical detector |
 | Share cards | Drawn on a `<canvas>` in the browser; QR codes from the `qrcode` package |
 | Hosting | Netlify (`netlify.toml`, with an SPA fallback in `public/_redirects`) |
 
@@ -332,19 +322,6 @@ decides how much of a ring line a hole can break.
 default of 2.5 mm is a guess, because biathlon diopter sights differ. Settings
 has the drill for measuring your own: shoot a group, wind 10 clicks, shoot
 another, divide the gap by 10.
-
-An Anthropic API key is optional. Without one, you tap the holes in yourself and
-every other feature works unchanged. With one, each photo costs a few cents to
-read. The key is stored in this browser and sent straight to Anthropic from the
-page — it never goes to this app's own database.
-
-**Test this key** in Settings says exactly what is wrong when a key does not
-work. It checks the shape of the key first (a paste that wrapped or got cut off
-is the usual cause, and costs nothing to catch), then makes a free request to
-prove it authenticates, then a one-token message to prove the account can run the
-chosen model. A rejected key, an Admin key, an empty credit balance and a blocked
-connection each get their own answer. API credit is separate from any Claude
-subscription — a Pro or Max plan buys you none.
 
 ## Dev mode
 
@@ -468,7 +445,7 @@ metal statistics and the hole locator against known inputs.
 | `src/lib/geometry.ts` | Perspective correction, millimetre conversion, group metrics |
 | `src/lib/scoring.ts` | Ring radii and the inward-gauge rule |
 | `src/lib/diagnostics.ts`, `training.ts` | Rules that turn metrics into findings, and the drill recommender |
-| `src/lib/vision.ts`, `blackLocator.ts`, `holeLocator.ts`, `imaging.ts` | Finding the aiming mark and holes; the Claude call |
+| `src/lib/vision.ts`, `blackLocator.ts`, `holeLocator.ts`, `imaging.ts` | Finding the aiming mark and holes |
 | `src/lib/metal.ts` | Metal-bout statistics |
 | `src/lib/db.ts` | Workouts, bouts and photos in Supabase; JSON export |
 | `src/lib/coaching.ts` | Clubs, programs, roster and coaches |
@@ -495,5 +472,5 @@ Findings from one or two bouts are hints. The confidence figure says so.
 Supabase; there is no offline queue yet, so logging at a range with no signal will
 not save. The app shell opens offline, but the data does not.
 
-Settings, including your API key, live in the browser on each device and do not
+Settings live in the browser on each device and do not
 follow you to another. Export to JSON from Settings if the history matters to you.

@@ -45,9 +45,9 @@ function AthleteFeatures() {
           that ring, so what counts is the edge of the hole nearest the centre.
         </p>
         <p {...p}>
-          With your own Anthropic API key, Claude finds the holes for you and you confirm the reading
-          before anything is scored. Without one, you tap the holes in yourself — everything else works
-          the same. Shots too close to a ring line to call are flagged, not quietly rounded.
+          The holes are found for you on your own device, and you confirm the reading before anything
+          is scored. You can also tap them in yourself. Shots too close to a ring line to call are
+          flagged, not quietly rounded.
         </p>
         <p {...p}>
           It separates the shooting from the rifle: "39/50, your zero is costing 9 points" means the

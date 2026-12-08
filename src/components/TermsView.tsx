@@ -1,4 +1,4 @@
-const UPDATED = 'September 27, 2026'
+const UPDATED = 'December 8, 2026'
 
 export function TermsView() {
   return (

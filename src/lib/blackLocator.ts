@@ -1,7 +1,7 @@
 /**
  * Deterministic, non-AI location of a target's black aiming mark.
  *
- * Claude vision guessing the ring's position was the least reliable part of
+ * An AI vision model guessing the ring's position was once the least reliable part of
  * the detection pipeline — occasionally wildly wrong on an easy, high-
  * contrast photo, and never twice the same way. Finding "the largest solid
  * dark blob in the photo" is a much older and better-understood problem:
