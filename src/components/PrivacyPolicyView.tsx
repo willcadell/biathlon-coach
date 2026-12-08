@@ -24,8 +24,8 @@ export function PrivacyPolicyView() {
             password to store.
           </p>
           <p>
-            <strong>Training data.</strong> Anything you log yourself: precision bout photos and their
-            scored results, metal-target hit/miss records, wind and zero-click notes, workout names and
+            <strong>Training data.</strong> Anything you log yourself: scored precision bouts (the
+            target photo itself stays on your device), metal-target hit/miss records, wind and zero-click notes, workout names and
             free-text notes, and (if you choose to enter it) heart rate.
           </p>
           <p>
@@ -214,9 +214,13 @@ export function PrivacyPolicyView() {
 
         <h2>Where it's stored</h2>
         <p>
-          Account data, training records, and target photos are stored with Supabase (Postgres
-          database and file storage), including anonymous contributions, which are kept in a
-          separate table that no coach, club or athlete can read. Some settings — like your calibration values and whether
+          Account data and training records are stored with Supabase (Postgres database and file
+          storage), including anonymous contributions, which are kept in a separate table that no
+          coach, club or athlete can read. Your target photos are not uploaded: they stay on the phone
+          or computer you took them on, so they don't appear on your other devices and are lost if the
+          app's data there is cleared. The one exception is a copy you choose to contribute (above).
+          Photos saved before this changed, in December 2026, remain in our file storage, visible only
+          to you, until you delete them. Some settings — like your calibration values and whether
           automatic scoring is on — are kept only in your browser's local storage and aren't sent to
           us at all.
         </p>

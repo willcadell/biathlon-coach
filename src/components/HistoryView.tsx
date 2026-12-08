@@ -204,6 +204,7 @@ export function HistoryView({ workouts, bouts, metalBouts, settings, onChanged, 
   const [openWorkoutId, setOpenWorkoutId] = useState<string | null>(null)
   const [openBoutId, setOpenBoutId] = useState<string | null>(null)
   const [openBoutImage, setOpenBoutImage] = useState<string | null>(null)
+  const [photoMissing, setPhotoMissing] = useState(false)
   const [thumbs, setThumbs] = useState<Record<string, string>>({})
   const [selecting, setSelecting] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -259,8 +260,11 @@ export function HistoryView({ workouts, bouts, metalBouts, settings, onChanged, 
       return
     }
     let cancelled = false
+    setPhotoMissing(false)
     void boutImageUrl(openBout.imagePath).then((url) => {
-      if (!cancelled) setOpenBoutImage(url)
+      if (cancelled) return
+      setOpenBoutImage(url)
+      setPhotoMissing(url === null)
     })
     return () => {
       cancelled = true
@@ -275,6 +279,7 @@ export function HistoryView({ workouts, bouts, metalBouts, settings, onChanged, 
         <h1 style={{ marginTop: 10 }}>{openBout.position === 'prone' ? 'Prone' : 'Standing'}</h1>
         <p className="lede">{fmt(openBout.shotAt)}</p>
         <ResultsView bout={openBout} settings={settings} workout={boutWorkout} imageUrl={openBoutImage} />
+        {!readOnly && openBout.imagePath && photoMissing && <p className="meta">The photo is on the device that took it.</p>}
         {shareSheet}
         {!readOnly && (
           <div className="row" style={{ marginTop: 16 }}>

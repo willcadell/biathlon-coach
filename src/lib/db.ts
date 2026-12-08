@@ -3,7 +3,11 @@ import { supabase } from './supabase'
 import type { Bout, Bull, ClickAdjustment, CoachNote, MetalBout, NationalTest, NationalTestStage, PendingTarget, Position, RaceType, SensorSession, SensorShot, Shot, TemplateRun, TemplateStep, TimeSource, Wind, WindDirection, Workout, WorkoutTemplate, WorkoutType } from './types'
 import { PRECISION_SHOTS } from './types'
 import { currentUserId as currentAthleteId } from './auth'
+import { loadPhoto, localPhotoUrl, removePhotos, savePhoto } from './photoStore'
+import { record } from './telemetry'
 
+/** Photos saved before they moved onto the device (see photoStore.ts). Nothing
+ *  is uploaded here any more; these can still be viewed and deleted. */
 const BUCKET = 'target-photos'
 
 
@@ -228,20 +232,18 @@ export async function allBouts(): Promise<Bout[]> {
   return (data ?? []).map(toBout)
 }
 
-/** Save a freshly-scored bout together with its photo. The photo is
- *  uploaded first so the row is never left pointing at a path that doesn't
- *  exist yet. */
+/** Save a freshly-scored bout together with its photo. The photo stays on this
+ *  device, and is stored first so the row never points at one that isn't there. */
 export async function putBout(bout: Omit<Bout, 'imagePath'>, image: { full: Blob; thumb: Blob }): Promise<Bout> {
   const athleteId = await currentAthleteId()
-  const imagePath = `${athleteId}/${bout.id}`
-  const { error: fullErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(`${imagePath}.jpg`, image.full, { contentType: image.full.type || 'image/jpeg', upsert: true })
-  if (fullErr) throw fullErr
-  const { error: thumbErr } = await supabase.storage
-    .from(BUCKET)
-    .upload(`${imagePath}-thumb.jpg`, image.thumb, { contentType: image.thumb.type || 'image/jpeg', upsert: true })
-  if (thumbErr) throw thumbErr
+  let imagePath: string | null = `${athleteId}/${bout.id}`
+  try {
+    await savePhoto(imagePath, image)
+  } catch {
+    // A full or private-window storage must not lose the score.
+    imagePath = null
+    record('error', { detail: 'A target photo could not be saved on the device' })
+  }
 
   const full: Bout = { ...bout, imagePath }
   const row = {
@@ -296,42 +298,51 @@ export async function deleteBout(id: string): Promise<void> {
 }
 
 async function removeBoutPhotos(imagePaths: (string | null)[]): Promise<void> {
-  const objects = imagePaths.filter((p): p is string => p !== null).flatMap((p) => [`${p}.jpg`, `${p}-thumb.jpg`])
-  if (objects.length === 0) return
+  const paths = imagePaths.filter((p): p is string => p !== null)
+  if (paths.length === 0) return
+  await removePhotos(paths)
+  const objects = paths.flatMap((p) => [`${p}.jpg`, `${p}-thumb.jpg`])
   const { error } = await supabase.storage.from(BUCKET).remove(objects)
   if (error) throw error
 }
 
-/** Signed, time-limited URLs for a batch of bout thumbnails — one request
- *  for the whole list rather than one per row. Signed rather than public
- *  because the bucket holds every athlete's photos behind the same RLS
- *  ownership check as the rest of the app. */
+/** Thumbnails for a list of bouts, by image path: from this device, and for the
+ *  rest from the older server copies, in one request. A photo taken on another
+ *  device has neither and is simply left out. */
 export async function boutThumbUrls(imagePaths: string[]): Promise<Record<string, string>> {
-  if (imagePaths.length === 0) return {}
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrls(imagePaths.map((p) => `${p}-thumb.jpg`), 3600)
-  if (error) throw error
   const out: Record<string, string> = {}
-  data.forEach((d, i) => {
-    if (d.signedUrl) out[imagePaths[i]] = d.signedUrl
+  const elsewhere: string[] = []
+  await Promise.all(imagePaths.map(async (p) => {
+    const url = await localPhotoUrl(p, 'thumb')
+    if (url) out[p] = url
+    else elsewhere.push(p)
+  }))
+  if (elsewhere.length === 0) return out
+  // Offline, or not ours to read: show what the device has.
+  const { data } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrls(elsewhere.map((p) => `${p}-thumb.jpg`), 3600)
+  data?.forEach((d, i) => {
+    if (d.signedUrl) out[elsewhere[i]] = d.signedUrl
   })
   return out
 }
 
-/** Signed URL for one bout's full-size photo, for reviewing a single bout in
- *  detail — unlike boutThumbUrls' small previews for a whole list. Null once
- *  the athlete has deleted the photos but kept the scored bout. */
-/** The stored full-size photo, for the athlete's own use (e.g. contributing it). */
+/** The full-size photo, for the athlete's own use (e.g. contributing it). */
 export async function boutPhotoBlob(imagePath: string): Promise<Blob> {
+  const local = await loadPhoto(imagePath)
+  if (local) return local.full
   const { data, error } = await supabase.storage.from(BUCKET).download(`${imagePath}.jpg`)
   if (error || !data) throw error ?? new Error('Could not read the photo')
   return data
 }
 
+/** A URL for one bout's full-size photo. Null when it isn't to be had here: it
+ *  was taken on another device, or has been deleted. */
 export async function boutImageUrl(imagePath: string): Promise<string | null> {
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(`${imagePath}.jpg`, 3600)
-  if (error) throw error
+  const local = await localPhotoUrl(imagePath, 'full')
+  if (local) return local
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrl(`${imagePath}.jpg`, 3600)
   return data?.signedUrl ?? null
 }
 

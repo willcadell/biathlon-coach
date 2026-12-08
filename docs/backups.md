@@ -11,7 +11,9 @@ Each run makes a folder in `~/545-backups/` holding:
 
 - `database.dump`: a `pg_dump` (custom format) of the app's tables, the sign-in
   accounts and the migration history.
-- `files/`: target photos and club logos. A database dump does not include them.
+- `files/`: club logos, and the target photos saved to the server before December
+  2026. A database dump does not include them. Newer target photos are only on the
+  athletes' own devices and are in no backup.
 - `contents.txt`: what is in the dump.
 
 `npm run backup -- --check` tests the tools without copying any athlete data.

@@ -87,7 +87,7 @@ function AthleteFeatures() {
       </Feature>
       <Feature title="History">
         <p {...p}>
-          Every workout, newest first, with each bout and its photo. Delete one workout or many, drop the
+          Every workout, newest first, with each bout, and its photo on the device that took it. Delete one workout or many, drop the
           photos and keep the scores, or export everything as JSON. Open a range or race workout and the
           download button beside the bin and Share saves a smaller file for other apps — that one
           workout's metal results, zero clicks and wind. Coaches can save it from an athlete's workout too.
