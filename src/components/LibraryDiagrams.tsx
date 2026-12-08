@@ -379,7 +379,8 @@ export function SeasonRibbon({
   selected: SeasonPhase | 'all'
   /** Without it the ribbon is a picture only: no phase can be picked. */
   onSelect?: (p: SeasonPhase) => void
-  caption?: string
+  /** The line under the ribbon; null for none. */
+  caption?: string | null
 }) {
   // HTML rather than SVG, so the labels set in the page's own type sizes
   // instead of scaling up and down with the width of the page.
@@ -410,7 +411,7 @@ export function SeasonRibbon({
           )
         })}
       </div>
-      <figcaption className="meta">{caption}</figcaption>
+      {caption && <figcaption className="meta">{caption}</figcaption>}
     </figure>
   )
 }

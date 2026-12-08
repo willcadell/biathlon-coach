@@ -5,7 +5,7 @@ import { ofWorkouts } from '../lib/scope'
 import { Help } from './Help'
 import { PageTitle, IBU_LIBRARY_URL, useOpenLibrary } from './LibraryLink'
 import { SeasonRibbon } from './LibraryDiagrams'
-import { SEASON_PHASE_LABEL, seasonPhase } from '../lib/seasonPhase'
+import { seasonPhase } from '../lib/seasonPhase'
 import { entriesForFinding } from '../lib/library'
 import { AppMark, ChevronIcon, TrainingWeekIcon, DryfireIcon, RaceMedalIcon, RangeIcon } from './icons'
 import { DISCS_PER_METAL_BOUT, ZONE_COLOR, hitsOf, missCount, targetSeries, targetStats, type TargetStat } from '../lib/metal'
@@ -410,7 +410,7 @@ function SeasonContext() {
       month={new Date().getMonth() + 1}
       selected={now}
       onSelect={openLibrary ? (phase) => openLibrary({ phase }) : undefined}
-      caption={`You are in ${SEASON_PHASE_LABEL[now].toLowerCase()}.${openLibrary ? ' Tap a phase to see the library’s advice for it.' : ''}`}
+      caption={null}
     />
   )
 }
