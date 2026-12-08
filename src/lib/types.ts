@@ -444,6 +444,8 @@ export interface Workout {
   zeroConfirmedAt?: string | null
   /** How the session felt, from the check-in on Finish. Null or absent if skipped. */
   checkin?: Checkin | null
+  /** A race's course length in kilometres. Null or absent when not recorded, and for other sessions. */
+  courseKm?: number | null
 }
 
 export interface Ellipse {

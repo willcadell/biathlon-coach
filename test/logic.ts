@@ -24,6 +24,7 @@ import { ACROSS_STAGES, acrossScore, clock, scoreNationalTest, stageSecondsFromT
 import type { NationalTestStage } from '../src/lib/types.ts'
 import { formatRangeTime, fromLocalInput, rangeTimeNote, toLocalInput } from '../src/lib/time.ts'
 import { timeline } from '../src/lib/metal.ts'
+import { formatKm, parseKm, pastStageTime, shiftStageTimes } from '../src/lib/race.ts'
 import { PX_PER_MM, STRIDE, findPeaks, modelInput, onTarget, peakToPhoto, planeToPhoto, viewFor, normalise } from '../src/lib/holeModelCore.ts'
 import { toTargetPlane } from '../src/lib/geometry.ts'
 import { comboRounds, postedBouts, postedHeadline, singleCombo, summariseMetal, summariseRace } from '../src/lib/metalSummary.ts'
@@ -1083,6 +1084,19 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   for (let i = 0; i < lum.length; i++) lum[i] = i % 2 === 0 ? 60 : 180
   normalise(lum, 30)
   ok('hole model: luminance is normalised to whole levels between about 25 and 225', lum.every((v) => Number.isInteger(v)) && Math.min(...lum) >= 0 && Math.max(...lum) <= 255 && Math.abs(Math.min(...lum) - 25) < 12 && Math.abs(Math.max(...lum) - 225) < 12)
+}
+
+// Race date and course length
+{
+  ok('race: course length reads and shows in kilometres', parseKm('7.5') === 7.5 && parseKm(' 12,5 ') === 12.5 && parseKm('') === null && formatKm(7.5) === '7.5 km' && formatKm(10) === '10 km' && formatKm(null) === '')
+  ok('race: nonsense course lengths are refused', parseKm('abc') === undefined && parseKm('0') === undefined && parseKm('-3') === undefined && parseKm('500') === undefined)
+  const stage = (id: string, shotAt: string): MetalBout => ({ kind: 'metal', id, workoutId: 'r', shotAt, position: 'prone', heartRate: 0, comboId: null, targetZone: null, hits: Object.fromEntries(METAL_TARGETS.map((t) => [t, true])) as Record<MetalTarget, boolean> })
+  const moved = shiftStageTimes([stage('a', '2026-12-07T18:05:00.000Z'), stage('b', '2026-12-07T18:15:00.000Z')], '2026-12-07T18:00:00.000Z', '2026-12-05T17:00:00.000Z')
+  ok('race: changing the date moves the stages by as much, keeping their order', moved[0].shotAt === '2026-12-05T17:05:00.000Z' && moved[1].shotAt === '2026-12-05T17:15:00.000Z' && moved.every((b) => b.timeSource === 'entered'))
+  ok('race: an unchanged date moves nothing', shiftStageTimes([stage('a', '2026-12-07T18:05:00.000Z')], '2026-12-07T18:00:00.000Z', '2026-12-07T18:00:00.000Z').length === 0)
+  const now = Date.parse('2026-12-07T20:00:00.000Z')
+  ok('race: a stage added to an old race takes the race date, in stage order', pastStageTime('2026-12-05T17:00:00.000Z', 0, now) === '2026-12-05T17:00:00.000Z' && pastStageTime('2026-12-05T17:00:00.000Z', 3, now) === '2026-12-05T17:03:00.000Z')
+  ok('race: a race happening now keeps the moment of entry', pastStageTime('2026-12-07T18:00:00.000Z', 1, now) === undefined)
 }
 
 console.log(failures === 0 ? '\nAll checks passed.' : `\n${failures} check(s) failed.`)

@@ -17,6 +17,8 @@ import { Help } from './Help'
 import { clickSummary } from '../lib/clicks'
 import { clockTime, fromLocalInput, rangeTimeNote, toLocalInput } from '../lib/time'
 import { RangeTimeField } from './RangeTimeField'
+import { RaceDetails } from './RaceDetails'
+import { pastStageTime } from '../lib/race'
 import { PageTitle } from './LibraryLink'
 import { MiniTargets } from './MiniTargets'
 import { Confetti, fireSmallConfetti, type ConfettiKind } from './Confetti'
@@ -386,7 +388,7 @@ function TargetDial({ hits, onChange }: { hits: Record<MetalTarget, boolean>; on
 }
 
 function MetalForm({
-  workoutId, initial, comboId, comboZone, presetPosition, stageLabel, celebrate, onSaved, onCancel,
+  workoutId, initial, comboId, comboZone, presetPosition, stageLabel, celebrate, defaultShotAt, onSaved, onCancel,
 }: {
   workoutId: string
   /** The colour of the confetti for a clean bout: the session it belongs to. */
@@ -403,6 +405,8 @@ function MetalForm({
    *  toggle is hidden in favour of stageLabel. Ignored when editing. */
   presetPosition?: Position
   stageLabel?: string
+  /** For a stage added to a race shot some time ago: its time, taken from the race's date. */
+  defaultShotAt?: string
   onSaved: () => void
   onCancel: () => void
 }) {
@@ -418,8 +422,8 @@ function MetalForm({
   const [showRange, setShowRange] = useState((initial?.rangeSeconds ?? 0) > 0)
   // When it was shot: stamped as the form opens, so the time is close to the shooting, not to the
   // moment of saving. Changing it by hand marks the time as entered.
-  const [shotAt, setShotAt] = useState(() => initial?.shotAt ?? new Date().toISOString())
-  const [timeEntered, setTimeEntered] = useState(false)
+  const [shotAt, setShotAt] = useState(() => initial?.shotAt ?? defaultShotAt ?? new Date().toISOString())
+  const [timeEntered, setTimeEntered] = useState(!initial && Boolean(defaultShotAt))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -1236,6 +1240,7 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
         comboId={activeComboId}
         comboZone={activeComboZone}
         presetPosition={pendingStage?.position}
+        defaultShotAt={workout.raceType && pendingStage ? pastStageTime(workout.startedAt, pendingStage.index) : undefined}
         stageLabel={pendingStage ? `Stage ${pendingStage.index + 1} — ${pendingStage.position === 'prone' ? 'Prone' : 'Standing'}` : undefined}
         onSaved={() => { onDataChanged(); setEditingMetal(null); setPendingStage(null); setMode('entries') }}
         onCancel={() => { setEditingMetal(null); setPendingStage(null); setMode('entries') }}
@@ -1283,6 +1288,8 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
 
       {workout.raceType && (
         <div className="card">
+          <RaceDetails workout={workout} stages={metalBouts} onSaved={(next) => { onWorkoutChanged(next); onDataChanged() }} />
+          <div style={{ height: 14 }} />
           <RaceTypeFields
             raceType={workout.raceType}
             open={editingFormat || (formatConfirmedId !== workout.id && metalBouts.length === 0)}

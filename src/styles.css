@@ -258,7 +258,7 @@ label.field > span, div.field > span {
   margin-bottom: 5px;
 }
 label.field small, div.field small { display: block; font-weight: 400; color: var(--text-muted); margin-top: 3px; }
-input[type='text'], input[type='number'], input[type='password'], input[type='date'], textarea, select {
+input[type='text'], input[type='number'], input[type='password'], input[type='date'], input[type='datetime-local'], textarea, select {
   width: 100%;
   padding: 10px 12px;
   border-radius: 9px;

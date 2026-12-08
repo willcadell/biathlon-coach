@@ -20,6 +20,8 @@ export interface WorkoutRow {
   zero_confirmed_at?: string | null
   /** Rows only carry it once the check-in migration has run. */
   checkin?: unknown
+  /** Rows only carry it once the course-length migration has run. */
+  course_km?: number | string | null
   wind: Wind
   wind_direction: WindDirection
   notes: string
@@ -82,6 +84,7 @@ export function toWorkout(row: WorkoutRow, clicks: ClickRow[], coachNotes: Coach
     weatherNotes: row.weather_notes ?? '',
     zeroConfirmedAt: row.zero_confirmed_at ?? null,
     checkin: cleanCheckin(row.checkin),
+    courseKm: row.course_km != null && Number(row.course_km) > 0 ? Number(row.course_km) : null,
     clickLog: clicks
       .filter((c) => c.workout_id === row.id)
       .map(toClick)
@@ -110,7 +113,10 @@ export async function putWorkout(workout: Workout): Promise<void> {
     ...(workout.template ? { template: workout.template } : {}),
   }
   const weather = { wind_logged_at: workout.windLoggedAt ?? null, weather_notes: workout.weatherNotes ?? '', zero_confirmed_at: workout.zeroConfirmedAt ?? null }
-  const { error: firstErr } = await supabase.from('workouts').upsert({ ...row, ...weather, checkin: workout.checkin ?? null })
+  const full = { ...row, ...weather, checkin: workout.checkin ?? null }
+  let { error: firstErr } = await supabase.from('workouts').upsert({ ...full, course_km: workout.courseKm ?? null })
+  // Before the course-length migration: save without it, unless a length was given (say so rather than drop it).
+  if (firstErr?.message.includes('course_km') && !workout.courseKm) ({ error: firstErr } = await supabase.from('workouts').upsert(full))
   // A database that has not had the newer migrations yet: save the workout without what it lacks.
   const missingCheckin = (firstErr?.message ?? '').includes('checkin')
   const missingWeather = ['wind_logged_at', 'weather_notes', 'zero_confirmed_at'].some((c) => (firstErr?.message ?? '').includes(c))
