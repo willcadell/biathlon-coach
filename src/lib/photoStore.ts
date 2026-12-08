@@ -85,3 +85,13 @@ export async function removePhotos(paths: string[]): Promise<void> {
     // No storage on this device means there is nothing here to remove.
   }
 }
+
+/** Every photo on this device belonging to one account (paths start with its id). */
+export async function removePhotosUnder(prefix: string): Promise<void> {
+  try {
+    const keys = (await run('readonly', (s) => s.getAllKeys())) ?? []
+    await removePhotos(keys.filter((k): k is string => typeof k === 'string' && k.startsWith(prefix)))
+  } catch {
+    // No storage on this device means there is nothing here to remove.
+  }
+}

@@ -255,9 +255,19 @@ export function PrivacyPolicyView() {
             <li style={{ marginBottom: 5 }}>Remove anything you've posted to a club's feed, at any time, from the feed itself.</li>
             <li style={{ marginBottom: 5 }}>Turn contributing your targets anonymously on or off in Settings. Turning it off stops further contributions, but it can't recall ones already sent, because they aren't linked to you.</li>
             <li style={{ marginBottom: 5 }}>Leave just a program while staying in the club, or leave the club altogether, from Profile. Leaving a club stops any new sharing with its coaches and removes what you posted to its feed.</li>
-            <li>Sign out, which ends your session without deleting your data.</li>
+            <li style={{ marginBottom: 5 }}>Sign out, which ends your session without deleting your data.</li>
+            <li>Delete your account, from Profile. See below.</li>
           </ul>
         </div>
+
+        <h2>Deleting your account</h2>
+        <p>
+          Profile → Account → Delete account removes your sign-in, your training records, notes, goals,
+          club posts and stored photos, and anything you wrote as a coach. It happens straight away and
+          can't be undone. If you're the only coach of a club, the club closes too. Two things remain:
+          targets you contributed anonymously, which aren't linked to you and so can't be picked out, and
+          copies in our backups, which we delete within three months.
+        </p>
 
         <h2>Contact</h2>
         <p style={{ marginBottom: 0 }}>

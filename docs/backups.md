@@ -26,8 +26,8 @@ It needs `pg_dump` (`brew install libpq`) and a signed-in, linked Supabase CLI.
   migration.
 - Keep a second copy somewhere other than the same computer, encrypted. They hold
   names, email addresses and training records, some of them juniors'.
-- Delete old ones (say after three months). Something an athlete has deleted
-  lives on in them until then.
+- Delete them after three months. The privacy policy promises this: a deleted
+  account, or anything else an athlete deleted, lives on in them until then.
 - Never put one in this repository, which is public.
 
 ## Restoring
@@ -52,4 +52,6 @@ It needs `pg_dump` (`brew install libpq`) and a signed-in, linked Supabase CLI.
    npx supabase storage cp -r --linked --experimental files/club-logos ss:///
    ```
 
-5. Set up Google sign-in on the new project, and give Netlify its URL and key.
+5. A restore brings back accounts deleted since that backup was taken. Delete
+   any you know of again.
+6. Set up Google sign-in on the new project, and give Netlify its URL and key.

@@ -19,6 +19,7 @@ import { RcmPledgeStatus, ResponsibilitiesGate } from './CoachResponsibilities'
 import { hasAcknowledgedResponsibilities } from '../lib/coachResponsibilities'
 import { PersonalCoachesCard } from './PersonalCoachesCard'
 import { PlatformAccessCard } from './PlatformAccessCard'
+import { DeleteAccount } from './DeleteAccount'
 
 /** A code an athlete enters could be either kind — the input doesn't ask
  *  them to know which, it just tries a club code, then a program code. */
@@ -403,6 +404,7 @@ export function ProfileView({ session, hasAthlete, hasCoach, onIdentityChanged, 
             <button className="secondary" onClick={() => void signOut()}>
               Sign out
             </button>
+            <DeleteAccount />
           </div>
         </Dropdown>
         <SessionCard mode={mode} onSwitchRole={onSwitchRole} isDev={isDev} devMode={devMode} />
@@ -596,6 +598,7 @@ export function ProfileView({ session, hasAthlete, hasCoach, onIdentityChanged, 
           <button className="secondary" onClick={() => void signOut()}>
             Sign out
           </button>
+          <DeleteAccount />
         </div>
       </Dropdown>
       <SessionCard mode={mode} onSwitchRole={onSwitchRole} isDev={isDev} devMode={devMode} />

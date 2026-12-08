@@ -29,7 +29,7 @@ export function TermsView() {
           <p style={{ marginTop: 0 }}>
             You sign in with Google — there's no separate password for us to manage. You're
             responsible for whatever happens under your Google account, so keep it secure the way you
-            normally would.
+            normally would. You can delete your account at any time from Profile.
           </p>
           <p style={{ marginBottom: 0 }}>
             You can hold an athlete identity, a coach identity, or both. As a coach, you're responsible
