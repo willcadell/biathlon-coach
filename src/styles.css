@@ -806,3 +806,48 @@ button.season-ribbon__phase { cursor: pointer; }
 .bout-tags button[aria-pressed='true'] { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
 .checkin-line { margin: -10px 0 14px; }
 .bout-tags-line { margin-top: 2px; }
+
+/* --- The signed-out page ----------------------------------------------- */
+.landing header, .landing footer { text-align: center; }
+.landing header { padding: 20px 0 22px; }
+.landing h1 { font-size: 34px; letter-spacing: -0.02em; margin: 8px 0 6px; }
+.landing-tagline { font-size: 19px; font-weight: 600; line-height: 1.35; margin: 0 0 10px; }
+.landing header > p:not(.landing-tagline) { color: var(--text-secondary); margin: 0 0 18px; }
+/* A wash rather than a solid fill, so it isn't taken for one of the buttons under it. */
+.landing h2.landing-highlight {
+  max-width: 440px; margin: 22px auto 0; padding: 14px 16px; border-radius: var(--radius);
+  background: color-mix(in srgb, var(--series-1) 14%, transparent);
+  font-size: 18px; line-height: 1.4; text-wrap: balance;
+}
+.landing-highlight em { font-style: normal; color: var(--series-1); }
+.landing-signin { max-width: 360px; margin: 0 auto; display: grid; gap: 8px; }
+.landing-signin p { margin: 0; }
+.landing header p, .landing footer p, .landing-metal p { text-wrap: balance; }
+.landing h2 { margin: 0 0 6px; }
+.landing-sample { display: grid; gap: 14px; padding: 18px; }
+.landing-sample p { margin: 0 0 8px; }
+.landing-sample .hero { margin: 6px 0 10px; }
+.landing-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--axis); color: var(--text-secondary); }
+.landing-metal { text-align: center; padding: 18px; }
+.landing-metal p { margin: 12px 0 0; }
+.landing-discs { display: flex; justify-content: center; gap: 10px; }
+.landing-discs span {
+  width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--series-1);
+  background: #fff; color: var(--series-1); font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.landing-discs span.miss { background: var(--series-1); color: #fff; }
+.landing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+.landing-grid .card { margin: 0; }
+.landing-grid h3 { margin: 6px 0 2px; }
+.landing-grid p { margin: 0; }
+.landing ul { margin: 0; padding-left: 20px; }
+.landing li + li { margin-top: 6px; }
+.landing footer { padding-top: 12px; }
+.landing footer > p { margin-top: 16px; }
+.landing footer a { color: inherit; }
+
+@media (min-width: 600px) {
+  .landing-sample { grid-template-columns: 260px 1fr; align-items: center; }
+  .landing-grid { grid-template-columns: repeat(3, 1fr); }
+}

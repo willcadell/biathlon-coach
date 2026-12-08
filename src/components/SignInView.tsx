@@ -1,50 +1,71 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { setRoleIntent, signInWithGoogle } from '../lib/auth'
+import { computeMetrics } from '../lib/geometry'
+import { METAL_TARGETS } from '../lib/metal'
+import { DEFAULT_SETTINGS, faceById, settingsContext, type Shot } from '../lib/types'
+import {
+  AppMark, BookOpenIcon, DryfireIcon, RaceMedalIcon, RangeIcon, TrainingWeekIcon, TrophyIcon,
+} from './icons'
+import { TargetPlot } from './TargetPlot'
 
 type Role = 'athlete' | 'coach'
 
-function TargetIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" width="26" height="26">
-      <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="0.6" fill="currentColor" />
-    </svg>
-  )
-}
+// A made-up bout: a tight group sitting low and left. The score and advice shown for it are worked out by the same
+// code that reads a real target, so the page can't promise something the app doesn't do.
+const SAMPLE_SHOTS: Shot[] = [
+  [-16, -9], [-8, -15], [-12, -1], [-20, -13], [-4, -7], [-11, -20], [-17, -2], [-1, -15], [-14, -12], [-9, -5],
+].map(([x, y], i) => ({ order: i + 1, mm: { x, y }, bullId: 'example' }))
+const SAMPLE_METRICS = computeMetrics(SAMPLE_SHOTS, 'prone', settingsContext(DEFAULT_SETTINGS))
 
-function CoachIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" width="26" height="26">
-      <circle cx="9" cy="8.5" r="2.6" />
-      <path d="M3.5 19c0.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5" />
-      <path d="M15.5 6.5a2.6 2.6 0 1 1 0 5.2" />
-      <path d="M15.6 14c2.2 0.4 3.7 2 4.4 5" />
-    </svg>
-  )
-}
+const clicks = (n: number, direction: string) => (n > 0 ? `${n} click${n === 1 ? '' : 's'} ${direction}` : '')
 
-function Feature({
-  icon, title, cta, children,
-}: {
-  icon: React.ReactNode
-  title: string
-  cta: React.ReactNode
-  children: React.ReactNode
-}) {
+function SampleTarget() {
+  const m = SAMPLE_METRICS
+  const lost = m.ringTotalIfZeroed - m.ringTotal
+  const c = m.correction
+  const move = [clicks(c.vertical, c.verticalDir), clicks(c.horizontal, c.horizontalDir)].filter(Boolean).join(' and ')
   return (
-    <div className="card" style={{ marginTop: 12, textAlign: 'left' }}>
-      <div style={{ display: 'flex', gap: 14 }}>
-        <div style={{ flex: 'none', color: 'var(--series-1)' }}>{icon}</div>
-        <div>
-          <h3 style={{ margin: '0 0 4px' }}>{title}</h3>
-          <p className="meta" style={{ margin: 0 }}>{children}</p>
-        </div>
+    <section className="card landing-sample" aria-label="An example of a scored target">
+      <TargetPlot
+        shots={SAMPLE_SHOTS} position="prone" metrics={m} size={260}
+        face={faceById(DEFAULT_SETTINGS.targetFaceId)} bulletDiameterMm={DEFAULT_SETTINGS.bulletDiameterMm}
+      />
+      <div>
+        <span className="landing-tag">Example</span>
+        <div className="hero">{m.ringTotal}<small> / {m.ringPossible}</small></div>
+        <h2>Your zero is costing {lost} point{lost === 1 ? '' : 's'}</h2>
+        <p>The shooting was good. Move the sight <strong>{move}</strong>.</p>
+        <p className="meta">Photograph a target and the shots are found for you, on your phone.</p>
       </div>
-      <div style={{ marginTop: 14 }}>{cta}</div>
+    </section>
+  )
+}
+
+/** The five metal targets as the app draws them: a fallen one is white, a standing one blue. */
+function SampleMetal() {
+  return (
+    <section className="card landing-metal" aria-label="An example of a metal bout">
+      <div className="landing-discs" role="img" aria-label="Four of five targets hit; Delta missed">
+        {METAL_TARGETS.map((t) => (
+          <span key={t} className={t === 'delta' ? 'miss' : ''}>{t[0].toUpperCase()}</span>
+        ))}
+      </div>
+      <p>Tap what fell. Over a season you see <strong>which target you keep missing</strong>, prone and standing.</p>
+    </section>
+  )
+}
+
+function Item({ icon, title, dryfire, children }: { icon: ReactNode; title: string; dryfire?: boolean; children: ReactNode }) {
+  return (
+    <div className="card">
+      <div style={{ color: dryfire ? 'var(--dryfire)' : 'var(--series-1)' }}>{icon}</div>
+      <h3>{title}</h3>
+      <p className="meta">{children}</p>
     </div>
   )
 }
 
-/** `notice` explains why someone is looking at this screen when they didn't
+/** The signed-out page. `notice` explains why someone is looking at it when they didn't
  *  choose to be: their session ended on its own. */
 export function SignInView({ notice }: { notice?: string }) {
   const [pending, setPending] = useState<Role | null>(null)
@@ -62,73 +83,79 @@ export function SignInView({ notice }: { notice?: string }) {
     // On success the page navigates away to Google, so no need to clear pending.
   }
 
+  // At the top for someone coming back, and again at the end for someone who has just read the page.
+  const signIn = (
+    <div className="landing-signin">
+      {(['athlete', 'coach'] as const).map((role) => (
+        <button key={role} className="primary" onClick={() => void start(role)} disabled={pending !== null}>
+          {pending === role ? 'Opening Google…' : role === 'athlete' ? 'Sign in as an athlete' : 'Sign in as a coach'}
+        </button>
+      ))}
+      <p className="meta">Free. Sign in with Google.</p>
+      {error && <div className="notice error">{error}</div>}
+    </div>
+  )
+
   return (
     <div className="app">
-      {/* No tab bar on this screen, so the app-wide bottom padding meant to
-          clear it would just leave a dead gap here. */}
       <main className="main">
-        <div className="main-inner" style={{ paddingBottom: 32 }}>
-          <div style={{ maxWidth: 420, width: '100%', margin: '0 auto', padding: '32px 0 8px', textAlign: 'center' }}>
-            <svg viewBox="0 0 24 24" width="52" height="52" style={{ margin: '0 auto 14px' }}>
-              <circle cx="12" cy="12" r="9" fill="none" stroke="#3987e5" strokeWidth="1.4" />
-              <circle cx="12" cy="12" r="5" fill="none" stroke="#3987e5" strokeWidth="1.1" opacity="0.6" />
-              <circle cx="9.8" cy="10.4" r="1.3" fill="#d95926" />
-              <circle cx="13.4" cy="12.6" r="1.3" fill="#d95926" />
-              <circle cx="11" cy="14.3" r="1.3" fill="#d95926" />
-            </svg>
-            <h1 style={{ margin: '0 0 6px' }}>545, Coach!</h1>
-            <p className="lede" style={{ margin: '0 auto' }}>
-              What every athlete wants to say.
-              <br />
-              What every coach wants to hear.
-              <br />
-              Precision and metal shooting analysis for biathletes and the coaches who train them.
-            </p>
+        {/* No tab bar on this screen, so the app-wide bottom padding meant to clear it would leave a dead gap. */}
+        <div className="main-inner landing" style={{ paddingBottom: 32 }}>
+          {notice && <div className="notice" role="status">{notice}</div>}
+
+          <header>
+            <AppMark size={60} />
+            <h1>545, Coach!</h1>
+            <p className="landing-tagline">What every athlete wants to say.<br />What every coach wants to hear.</p>
+            <p>Shooting analysis for biathletes, with or without a coach.</p>
+            {signIn}
+            <h2 className="landing-highlight">You track all your physical metrics.<br />Now track your <em>shooting metrics</em>.</h2>
+          </header>
+
+          <SampleTarget />
+          <SampleMetal />
+
+          <div className="landing-grid">
+            <Item icon={<RangeIcon size={24} />} title="Range sessions">Precision, metal and combos, with wind and sight clicks.</Item>
+            <Item icon={<DryfireIcon size={24} />} title="Dry-fire" dryfire>A timer, and your minutes adding up.</Item>
+            <Item icon={<RaceMedalIcon size={24} />} title="Races">Every stage, and this season against last.</Item>
+            <Item icon={<TrainingWeekIcon size={24} />} title="Your week">Drills that answer what your shooting shows.</Item>
+            <Item icon={<BookOpenIcon size={24} />} title="Library">Shooting advice that follows the season.</Item>
+            <Item icon={<TrophyIcon size={24} />} title="Goals">Set one, and watch it fill as you train.</Item>
           </div>
 
-          <div style={{ maxWidth: 420, width: '100%', margin: '0 auto' }}>
-            {notice && <div className="notice" role="status" style={{ marginBottom: 14 }}>{notice}</div>}
-            <Feature
-              icon={<TargetIcon />}
-              title="Log every bout"
-              cta={
-                <button className="primary" style={{ width: '100%' }} onClick={() => void start('athlete')} disabled={pending !== null}>
-                  {pending === 'athlete' ? 'Opening Google…' : 'Sign in as an athlete'}
-                </button>
-              }
-            >
-              Score a target photo automatically, log metal hits bout by bout, and see where your
-              groups drift and which targets you miss — a coaching read built from your own data, not a
-              generic tip.
-            </Feature>
-            <Feature
-              icon={<CoachIcon />}
-              title="Coach a whole club"
-              cta={
-                <button className="primary" style={{ width: '100%' }} onClick={() => void start('coach')} disabled={pending !== null}>
-                  {pending === 'coach' ? 'Opening Google…' : 'Sign in as a coach'}
-                </button>
-              }
-            >
-              Create a club, hand out a join code, and see every athlete's training without digging
-              through spreadsheets — leave notes right on their workouts, and switch between coaching
-              and your own training in one profile.
-            </Feature>
-
-            <p className="meta" style={{ marginTop: 14, textAlign: 'center' }}>
-              You can always add the other later — an athlete can become a coach too, and a coach can
-              log their own training.
+          <section className="card">
+            <h2>Coaching a club?</h2>
+            <p>
+              Hand out a join code and see how every athlete is training. Leave notes on their workouts, set
+              program goals and post to the club feed.
             </p>
-            {error && <div className="notice error" style={{ marginTop: 12 }}>{error}</div>}
+            <a href="/features?for=coach" className="link">What coaches get</a>
+          </section>
 
-            <p className="meta" style={{ marginTop: 20, textAlign: 'center' }}>
-              <a href="/features" className="link" style={{ color: 'inherit' }}>What it does</a>
+          <section className="card">
+            <h2>Your training is yours</h2>
+            <ul>
+              <li>Target photos stay on your phone, unless you choose to contribute them.</li>
+              <li>A coach sees your training only if you join their club or approve them.</li>
+              <li>You can download your training data whenever you like.</li>
+              <li>You can delete your account and its data at any time.</li>
+            </ul>
+          </section>
+
+          <footer>
+            {signIn}
+            <p className="meta">On an iPhone, tap Share, then <strong>Add to Home Screen</strong>, to keep it like an app.</p>
+            <p className="meta">
+              <a href="/features">What it does</a>
               {' · '}
-              <a href="/privacy" className="link" style={{ color: 'inherit' }}>Privacy Policy</a>
+              <a href="/privacy">Privacy Policy</a>
               {' · '}
-              <a href="/terms" className="link" style={{ color: 'inherit' }}>Terms and Conditions</a>
+              <a href="/terms">Terms and Conditions</a>
+              {' · '}
+              <a href="mailto:545coach@proton.me">Contact</a>
             </p>
-          </div>
+          </footer>
         </div>
       </main>
     </div>
