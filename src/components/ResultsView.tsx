@@ -48,7 +48,7 @@ export function ResultsView({
           bulletDiameterMm={ctx.bulletDiameterMm}
         />
         <div className="legend" style={{ justifyContent: 'center' }}>
-          <span><i className="swatch" style={{ background: 'var(--series-1)' }} /> shot, numbered in firing order, at true hole size</span>
+          <span><i className="swatch" style={{ background: 'var(--series-1)' }} /> shot at true hole size; number = its score</span>
           <span><i className="swatch" style={{ background: 'var(--series-2)' }} /> group centre and spread</span>
           {m.borderlineShots > 0 && (
             <span><i className="swatch" style={{ background: 'var(--warning)' }} /> too close to call</span>
