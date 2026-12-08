@@ -171,6 +171,24 @@ export async function removeAthleteFromProgram(athleteId: string, programId: str
   if (error) throw error
 }
 
+/** Admin-only, enforced by remove_athlete_from_club. Takes the athlete's
+ *  posts off the club's feed too; their own training is untouched. */
+export async function removeAthleteFromClub(clubId: string, athleteId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_athlete_from_club', { p_club_id: clubId, p_athlete_id: athleteId })
+  if (error) throw error
+}
+
+/** A fresh code in place of one that has got out. The old one stops working at
+ *  once; nobody already in is affected. Who may do it is checked server-side. */
+async function newCode(fn: string, args: Record<string, string>): Promise<string> {
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error) throw error
+  return data as string
+}
+export const newClubJoinCode = (clubId: string) => newCode('new_club_join_code', { p_club_id: clubId })
+export const newCoachJoinCode = (clubId: string) => newCode('new_coach_join_code', { p_club_id: clubId })
+export const newProgramJoinCode = (programId: string) => newCode('new_program_join_code', { p_program_id: programId })
+
 /** Admin-only, enforced by set_coach_admin itself — which also refuses to
  *  demote a club's last admin. */
 export async function setCoachAdmin(clubId: string, coachId: string, isAdmin: boolean): Promise<void> {

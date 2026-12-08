@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS } from '../lib/types'
 import { DISCS_PER_METAL_BOUT, hitsOf, metalStats, missCount } from '../lib/metal'
 import {
   addCoachNote, assignAthleteToProgram, becomeCoach, clubCoachRequests, coachesForClub, createClub, createProgram, deleteProgram, findClubByCoachCode, getCoach,
-  getCoachJoinCode, joinClubAsCoach, myCoachedClubs, programsForClub, removeAthleteFromProgram, removeCoachFromClub, renameClub, respondToCoachJoinRequest, setCoachAdmin, rosterBouts,
+  getCoachJoinCode, joinClubAsCoach, myCoachedClubs, programsForClub, newClubJoinCode, newCoachJoinCode, newProgramJoinCode, removeAthleteFromClub, removeAthleteFromProgram, removeCoachFromClub, renameClub, respondToCoachJoinRequest, setCoachAdmin, rosterBouts,
   rosterForClub, rosterMetalBouts, rosterSensorSessions, rosterWorkouts, uploadClubLogo,
   type Club, type ClubMatch, type CoCoach, type CoachJoinRequest, type Coach, type Program, type RosterAthlete,
 } from '../lib/coaching'
@@ -191,6 +191,19 @@ function ProgramsCard({ club }: { club: Club }) {
     }
   }
 
+  async function changeCode(program: Program) {
+    if (!confirm(
+      `Make a new join code for "${program.name}"?\n\nThe old code stops working straight away. Athletes already in the program stay in.`,
+    )) return
+    setError('')
+    try {
+      const joinCode = await newProgramJoinCode(program.id)
+      setPrograms((prev) => (prev ?? []).map((p) => (p.id === program.id ? { ...p, joinCode } : p)))
+    } catch (e) {
+      setError(errorMessage(e, 'Could not make a new code. Check your connection and try again.'))
+    }
+  }
+
   async function add() {
     const trimmed = name.trim()
     if (!trimmed) return
@@ -220,11 +233,19 @@ function ProgramsCard({ club }: { club: Club }) {
         {programs && programs.length > 0 && (
           <div style={{ marginBottom: 12 }}>
             {programs.map((p) => (
-              <div key={p.id} className="row" style={{ alignItems: 'center', marginBottom: 6 }}>
-                <span style={{ flex: 1 }}>{p.name}</span>
-                <span className="meta">
-                  Join code <strong style={{ fontFamily: 'var(--mono, monospace)', letterSpacing: '0.05em' }}>{p.joinCode}</strong>
-                </span>
+              <div key={p.id} className="row" style={{ alignItems: 'center', marginBottom: 10 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {p.name}
+                  <div className="meta">
+                    Join code <strong style={{ fontFamily: 'var(--mono, monospace)', letterSpacing: '0.05em' }}>{p.joinCode}</strong>
+                    <button
+                      className="link" style={{ marginLeft: 12 }}
+                      aria-label={`New join code for ${p.name}`} onClick={() => void changeCode(p)}
+                    >
+                      New code
+                    </button>
+                  </div>
+                </div>
                 <button
                   className="link danger" style={{ flex: 'none' }}
                   aria-label={`Delete ${p.name}`} onClick={() => void remove(p)}
@@ -687,6 +708,24 @@ function ClubRosterSection({
   const [groupData, setGroupData] = useState<Map<string, { bouts: Bout[]; metalBouts: MetalBout[]; workouts: Workout[] }>>(new Map())
   const [reloadKey, setReloadKey] = useState(0)
   const [actionError, setActionError] = useState('')
+  const [removed, setRemoved] = useState('')
+
+  async function removeFromClub(athlete: RosterAthlete) {
+    const who = athlete.displayName || 'this athlete'
+    if (!confirm(
+      `Remove ${who} from ${club.name}?\n\nThe club's coaches stop seeing their training and their posts leave the club feed. ` +
+      `Their own records aren't touched.\n\nThey could rejoin with a code they already have, so make new codes if you don't want them back.`,
+    )) return
+    setActionError('')
+    try {
+      await removeAthleteFromClub(club.id, athlete.athleteId)
+      setRemoved(athlete.displayName || 'The athlete')
+      setOpenAthleteId(null)
+      setReloadKey((k) => k + 1)
+    } catch (e) {
+      setActionError(errorMessage(e, 'Could not remove this athlete. Check your connection and try again.'))
+    }
+  }
 
   async function removeFromProgram(athlete: RosterAthlete, programName: string) {
     if (!athlete.programId) return
@@ -760,15 +799,29 @@ function ClubRosterSection({
         <h1 style={{ marginTop: 14 }}>{openAthlete.displayName || 'Unnamed athlete'}</h1>
         <p className="lede">{club.name}</p>
         <AthleteDetail athlete={openAthlete} platform={platform} />
+        {club.isAdmin && !platform && (
+          <>
+            {actionError && <div className="notice error" style={{ marginTop: 20 }}>{actionError}</div>}
+            <button className="secondary danger" style={{ marginTop: 20 }} onClick={() => void removeFromClub(openAthlete)}>
+              Remove from club
+            </button>
+          </>
+        )}
       </>
     )
   }
+
+  const removedNote = removed && (
+    <div className="notice">
+      {removed} has been removed from {club.name}. To stop them rejoining, make new join codes on the Club tab.
+    </div>
+  )
 
   if (athletes === null) {
     return <p className="meta">Loading…</p>
   }
   if (athletes.length === 0) {
-    return <p className="meta">Nobody's joined with this club's code yet.</p>
+    return <>{removedNote}<p className="meta">Nobody's in this club yet.</p></>
   }
 
   const byProgram = new Map<string, RosterAthlete[]>()
@@ -782,10 +835,13 @@ function ClubRosterSection({
   // as the roster looked before programs existed.
   if (programs.length === 0) {
     return (
-      <RosterGroup
-        group={{ key: NO_PROGRAM_KEY, label: '', athletes, ...(groupData.get(NO_PROGRAM_KEY) ?? emptyData) }}
-        onOpenAthlete={setOpenAthleteId}
-      />
+      <>
+        {removedNote}
+        <RosterGroup
+          group={{ key: NO_PROGRAM_KEY, label: '', athletes, ...(groupData.get(NO_PROGRAM_KEY) ?? emptyData) }}
+          onOpenAthlete={setOpenAthleteId}
+        />
+      </>
     )
   }
 
@@ -808,6 +864,7 @@ function ClubRosterSection({
 
   return (
     <>
+      {removedNote}
       {actionError && <div className="notice error">{actionError}</div>}
       {groups.map((g) => (
         <CollapsibleSection
@@ -1040,6 +1097,7 @@ function ClubAdminSection({ club, myCoachId, onChanged }: { club: Club; myCoachI
   const [coaches, setCoaches] = useState<CoCoach[]>([])
   const [coachCode, setCoachCode] = useState<string | null>(null)
   const [coachError, setCoachError] = useState('')
+  const [codeError, setCodeError] = useState('')
   const [requests, setRequests] = useState<CoachJoinRequest[]>([])
   const [responding, setResponding] = useState<string | null>(null)
 
@@ -1054,6 +1112,30 @@ function ClubAdminSection({ club, myCoachId, onChanged }: { club: Club; myCoachI
       setCoachError(errorMessage(e, 'Could not do that. Check your connection and try again.'))
     } finally {
       setResponding(null)
+    }
+  }
+
+  async function changeClubCode() {
+    if (!confirm(
+      `Make a new join code for ${club.name}?\n\nThe old code stops working straight away, so anyone you've given it to who hasn't joined yet needs the new one. Athletes already in stay in. Program codes are separate.`,
+    )) return
+    setCodeError('')
+    try {
+      onChanged({ joinCode: await newClubJoinCode(club.id) })
+    } catch (e) {
+      setCodeError(errorMessage(e, 'Could not make a new code. Check your connection and try again.'))
+    }
+  }
+
+  async function changeCoachCode() {
+    if (!confirm(
+      `Make a new coach invite code for ${club.name}?\n\nThe old code stops working straight away. Coaches already in stay in.`,
+    )) return
+    setCoachError('')
+    try {
+      setCoachCode(await newCoachJoinCode(club.id))
+    } catch (e) {
+      setCoachError(errorMessage(e, 'Could not make a new code. Check your connection and try again.'))
     }
   }
 
@@ -1110,7 +1192,13 @@ function ClubAdminSection({ club, myCoachId, onChanged }: { club: Club; myCoachI
         <p style={{ margin: 0 }}>
           Join code <strong style={{ fontFamily: 'var(--mono, monospace)', letterSpacing: '0.05em' }}>{club.joinCode}</strong>
           <Help>Give this to an athlete — they enter it in their own Profile to join.</Help>
+          {club.isAdmin && (
+            <button className="link" style={{ marginLeft: 12 }} aria-label="New club join code" onClick={() => void changeClubCode()}>
+              New code
+            </button>
+          )}
         </p>
+        {codeError && <div className="notice error" style={{ marginTop: 10, marginBottom: 0 }}>{codeError}</div>}
       </div>
 
       {club.isAdmin && requests.length > 0 && (
@@ -1175,6 +1263,9 @@ function ClubAdminSection({ club, myCoachId, onChanged }: { club: Club; myCoachI
               <strong style={{ fontFamily: 'var(--mono, monospace)', letterSpacing: '0.05em' }}>
                 {coachCode ?? '…'}
               </strong>
+              <button className="link" style={{ marginLeft: 12 }} aria-label="New coach invite code" onClick={() => void changeCoachCode()}>
+                New code
+              </button>
             </p>
           </>
         )}

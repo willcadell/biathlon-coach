@@ -92,7 +92,8 @@ export function PrivacyPolicyView() {
             explicitly join their club or program with a code they give you — joining shows a
             confirmation naming exactly what you're agreeing to share before it happens. Leaving a
             club stops that coach from seeing anything new; it doesn't retroactively delete what they
-            already saw.
+            already saw. A club admin can also remove you from their club, which does the same as
+            leaving it.
           </p>
           <p>
             <strong>Personal coaches.</strong> You can also invite one individual — a parent, or a coach
