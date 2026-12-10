@@ -19,7 +19,7 @@ const optionText = (min: number) => (min === 0 ? 'None' : formatMinutes(min))
 export const WEEK_PLAN_LIMIT = 12
 
 /**
- * The body of the "Training week" section in Analysis: the athlete says how much time
+ * The body of the "Suggested training week" section in Analysis: the athlete says how much time
  * they have a week, at home and at a range, and gets activities that fit it, chosen
  * from what their own shooting shows (`plan`, best first). It suggests, it never
  * schedules: no days, so the athlete fits them in where they can.
@@ -73,7 +73,7 @@ export function YourWeek({ plan, events = [], onDrillAnswer }: {
 
 /**
  * One quiet line at the top of the 545 Coach tab: this week's activities in brief,
- * tapping through to the "Training week" section in Analysis, where they are set up and explained.
+ * tapping through to the "Suggested training week" section in Analysis, where they are set up and explained.
  */
 export function TrainingWeekLine({ data, settings, direction, onOpen }: {
   data: GoalData
@@ -94,14 +94,16 @@ export function TrainingWeekLine({ data, settings, direction, onOpen }: {
     <p className="training-week-line">
       {items.length > 0 ? (
         <>
-          <strong>This week: </strong>
+          <strong><button className="link" onClick={onOpen}>Suggested training this week</button>: </strong>
           {formatMinutes(items.reduce((n, a) => n + a.sessions * a.drill.minutes, 0))} across {items.length} drill{items.length === 1 ? '' : 's'},
-          starting with {items[0].drill.name.charAt(0).toLowerCase() + items[0].drill.name.slice(1)}{' · '}
+          starting with {items[0].drill.name.charAt(0).toLowerCase() + items[0].drill.name.slice(1)}.
         </>
       ) : (
-        <>Tell 545 how much time you have, and get a week of drills to fit it. </>
+        <>
+          Tell 545 how much time you have, and get a week of drills to fit it.{' '}
+          <button className="link" onClick={onOpen}>Set up your training week</button>
+        </>
       )}
-      <button className="link" onClick={onOpen}>{items.length > 0 ? 'See your training week' : 'Set up your training week'}</button>
     </p>
   )
 }

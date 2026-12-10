@@ -1053,12 +1053,8 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
     return (
       <>
         <PersonalCoachRequests />
-        <PageTitle>Start a session</PageTitle>
+        <PageTitle marginBottom={14}>Start a session</PageTitle>
         {history && onOpenWeek && <TrainingWeekLine data={history} settings={settings} direction={shootingDirection} onOpen={onOpenWeek} />}
-        <p className="lede">
-          A range session holds any number of precision and metal bouts, with wind and clicks
-          logged once for the whole session. A dry-fire session just tracks time and notes.
-        </p>
         {startError && <div className="notice error">{startError}</div>}
         <div className="row" ref={startButtons}>
           {/* Each kind of session in its own colour, matching its tile in the

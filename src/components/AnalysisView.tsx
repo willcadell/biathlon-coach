@@ -261,7 +261,7 @@ function RaceTargetHitRates({
           <Help>
             Here the count is <strong>races</strong>, not bouts. A sprint has two shooting stages (one prone, one
             standing); a pursuit or mass start has four. So "Last 5" means your five most recent races, however
-            many bouts they hold, and prone and standing both come from those same races. The Metal section
+            many bouts they hold, and prone and standing both come from those same races. The Metal performance section
             counts bouts instead, because range sessions don't have a fixed number.
           </Help>
         </h3>
@@ -321,7 +321,7 @@ function TrainingWeekSection({ plan, events, onDrillAnswer }: {
 }) {
   return (
     <CollapsibleSection
-      title="Training week"
+      title="Suggested training week"
       icon={<span style={{ color: 'var(--text-primary)', display: 'inline-flex' }}><TrainingWeekIcon /></span>}
     >
       <YourWeek plan={plan} events={events} onDrillAnswer={onDrillAnswer} />
@@ -734,7 +734,7 @@ export function AnalysisView({
           coach viewing an athlete: the time budget lives in the athlete's browser. */}
       {!readOnly && <TrainingWeekSection plan={weekPlan} events={feedback.events} onDrillAnswer={answerDrill} />}
 
-      <CollapsibleSection title="Precision" icon={sessionIcon('range')}>
+      <CollapsibleSection title="Precision performance" icon={sessionIcon('range')}>
         {bouts.length === 0 ? (
           // Most athletes haven't scored a target yet: say so once, and say what
           // to do, instead of three empty tiles and two empty charts.
@@ -787,7 +787,7 @@ export function AnalysisView({
       </CollapsibleSection>
 
       <CollapsibleSection
-        title="Metal"
+        title="Metal performance"
         icon={sessionIcon('range')}
         defaultOpen={false}
         // The order the targets are shot sits beside the title; the zone filters get the row below.
@@ -926,7 +926,7 @@ export function AnalysisView({
       )}
 
       {dryfire.total > 0 && (
-        <CollapsibleSection title="Dry-fire" icon={sessionIcon('dryfire')} defaultOpen={false}>
+        <CollapsibleSection title="Dry-fire performance" icon={sessionIcon('dryfire')} defaultOpen={false}>
           <div className="stats three">
             <div className="stat dryfire">
               <div className="k">This week</div>
@@ -945,7 +945,7 @@ export function AnalysisView({
       )}
 
       {sensorSessions.length > 0 && (
-        <CollapsibleSection title="Sensor" icon={sessionIcon('dryfire')} defaultOpen={false}>
+        <CollapsibleSection title="Sensor performance" icon={sessionIcon('dryfire')} defaultOpen={false}>
           <div className="stats three">
             <div className="stat dryfire">
               <div className="k">Overall</div>

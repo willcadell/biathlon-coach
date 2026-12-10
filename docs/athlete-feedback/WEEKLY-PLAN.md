@@ -15,7 +15,7 @@ does.
 
 ## What the athlete sets
 
-In Analysis, a **"Training week"** section of its own (calendar icon), straight after
+In Analysis, a **"Suggested training week"** section of its own (calendar icon), straight after
 Shooting advice, opened and closed separately. It replaces "Your next two weeks", whose
 full list stays inside Shooting advice behind an "All suggested drills" tap. With no
 advice yet, it offers foundation drills. Coaches viewing an athlete still see the

@@ -754,7 +754,8 @@ button.season-ribbon__phase { cursor: pointer; }
 }
 
 /* --- Your week (Analysis), and its one-line pointer on the 545 Coach tab --- */
-.training-week { scroll-margin-top: 16px; }
+/* Room above for the section heading, so the link from the 545 Coach tab lands on it. */
+.training-week { scroll-margin-top: 56px; }
 .training-week-line { font-size: 14px; margin: 0 0 14px; }
 .training-week__budget { margin-top: 10px; }
 .training-week__label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
