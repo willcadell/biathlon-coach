@@ -50,7 +50,7 @@ function SampleMetal() {
           <span key={t} className={t === 'delta' ? 'miss' : ''}>{t[0].toUpperCase()}</span>
         ))}
       </div>
-      <p>Tap what fell. Over a season you see <strong>which target you keep missing</strong>, prone and standing.</p>
+      <p>Tap your hits. Over the season, you will see <strong>which targets you keep missing</strong>: prone and standing.</p>
     </section>
   )
 }
