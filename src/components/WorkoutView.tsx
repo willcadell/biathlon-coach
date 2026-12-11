@@ -983,6 +983,16 @@ interface Props {
  * actually dialed in logged once at the workout level; a dryfire session is
  * just time spent and how it went, no range required.
  */
+/** A session page's heading, led by the icon its kind has on the start buttons and in the feed. */
+function SessionTitle({ Icon, colour, children }: { Icon: typeof RangeIcon; colour: string; children: React.ReactNode }) {
+  return (
+    <h1 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <span style={{ color: colour, display: 'inline-flex', flex: 'none' }}><Icon size={24} /></span>
+      <span style={{ minWidth: 0 }}>{children}</span>
+    </h1>
+  )
+}
+
 /** A race session is Race red wherever other sessions are blue: every screen in it,
  *  through to "Session logged". */
 export function WorkoutView(props: Props) {
@@ -1136,7 +1146,7 @@ function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entr
   if (workout.workoutType === 'dryfire') {
     return (
       <>
-        <h1>{workout.name || 'Dry-fire session'}</h1>
+        <SessionTitle Icon={DryfireIcon} colour="var(--dryfire)">{workout.name || 'Dry-fire session'}</SessionTitle>
         <p className="lede">Started {fmt(workout.startedAt)}.</p>
 
         <DryfireTimer
@@ -1282,7 +1292,10 @@ function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entr
 
   return (
     <>
-      <h1>{workout.name || (workout.raceType ? 'Race' : 'Range workout')} {workout.raceType && <span className="pill">{RACE_TYPE_LABEL[workout.raceType]}</span>}</h1>
+      {/* --series-1 is blue here, and race red inside a race session. */}
+      <SessionTitle Icon={workout.raceType ? RaceMedalIcon : RangeIcon} colour="var(--series-1)">
+        {workout.name || (workout.raceType ? 'Race' : 'Range workout')} {workout.raceType && <span className="pill">{RACE_TYPE_LABEL[workout.raceType]}</span>}
+      </SessionTitle>
       <p className="lede">Started {fmt(workout.startedAt)}.</p>
 
       <label className="field">
