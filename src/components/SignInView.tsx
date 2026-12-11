@@ -119,7 +119,7 @@ export function SignInView({ notice }: { notice?: string }) {
             <Item icon={<RangeIcon size={24} />} title="Range sessions">Precision, metal and combos, with wind and sight clicks.</Item>
             <Item icon={<DryfireIcon size={24} />} title="Dry-fire" dryfire>A timer, and your minutes adding up.</Item>
             <Item icon={<RaceMedalIcon size={24} />} title="Races">Every stage, and this season against last.</Item>
-            <Item icon={<TrainingWeekIcon size={24} />} title="Your week">Drills that answer what your shooting shows.</Item>
+            <Item icon={<TrainingWeekIcon size={24} />} title="Your week">Suggested drills based on your shooting.</Item>
             <Item icon={<BookOpenIcon size={24} />} title="Library">Shooting advice that follows the season.</Item>
             <Item icon={<TrophyIcon size={24} />} title="Goals">Set one, and watch it fill as you train.</Item>
           </div>
