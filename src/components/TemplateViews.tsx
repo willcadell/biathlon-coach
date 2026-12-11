@@ -1,14 +1,24 @@
 import { useState } from 'react'
 import type { TemplateRun, TemplateStep, WorkoutTemplate } from '../lib/types'
-import { MAX_TEMPLATE_STEPS, stepLabel, stepsDone, stepsFromEntries, summariseSteps, type ShotLike } from '../lib/templates'
+import {
+  MAX_TEMPLATE_STEPS, PRECISION_30_30, VOLUME_PRONE_COMBOS, VOLUME_STANDING_COMBOS,
+  stepLabel, stepsFromEntries, summariseSteps, templateProgress, testScoreText, type ShotLike,
+} from '../lib/templates'
 import { errorMessage } from '../lib/errors'
-import { GoArrow, TrashIcon, TrophyIcon } from './icons'
+import { GoArrow, RangeIcon, TrashIcon, TrophyIcon } from './icons'
 
 /**
  * What an empty range session offers first: start from a blank page, or follow
- * a template. The National Team test is the built-in template; the rest are the
- * athlete's own, saved from sessions they have shot.
+ * a template. The two tests and the two volume combo workouts are built in; the
+ * rest are the athlete's own, saved from sessions they have shot.
  */
+/** Built-in templates listed after the National Team test, which is run its own way. */
+const BUILT_IN = [
+  { template: PRECISION_30_30, Icon: TrophyIcon, about: 'Six targets of 10 shots, three prone then three standing, scored out of 600.' },
+  { template: VOLUME_PRONE_COMBOS, Icon: RangeIcon, about: 'Zero, a prone and a standing metal bout, then two prone combos of four bouts.' },
+  { template: VOLUME_STANDING_COMBOS, Icon: RangeIcon, about: 'Zero, a prone and a standing metal bout, then two standing combos of four bouts.' },
+]
+
 export function WorkoutChooser({
   templates, onNew, onNationalTest, onTemplate, onDelete, error,
 }: {
@@ -45,10 +55,18 @@ export function WorkoutChooser({
         <button className="boutrow" onClick={onNationalTest}>
           <div className="grow">
             <div className="title"><TrophyIcon size={18} /> National Team Test<GoArrow /></div>
-            <div className="meta">Guided and scored out of 600: two precision groups, then the timed 4x5 and 10x1 drills.</div>
+            <div className="meta">Guided and scored out of 600: two precision groups, then the timed 4x5 and first-shot set-up.</div>
           </div>
         </button>
       )}
+      {BUILT_IN.map(({ template, Icon, about }) => (
+        <button key={template.id} className="boutrow" onClick={() => onTemplate(template)}>
+          <div className="grow">
+            <div className="title"><Icon size={18} /> {template.name}<GoArrow /></div>
+            <div className="meta">{about}</div>
+          </div>
+        </button>
+      ))}
       {templates.map((t) => (
         <div key={t.id} className="boutrow" style={{ cursor: 'default' }}>
           <button className="grow link" style={{ textAlign: 'left' }} onClick={() => onTemplate(t)}>
@@ -67,7 +85,7 @@ export function WorkoutChooser({
       ))}
       {templates.length === 0 && (
         <p className="meta" style={{ marginBottom: 0 }}>
-          Your own templates will be here. Finish a session and you can save it as one.
+          Your own templates will be here. Complete a session and you can save it as one.
         </p>
       )}
     </div>
@@ -77,28 +95,32 @@ export function WorkoutChooser({
 /** The steps of the template a session is following: done ones ticked, the next
  *  one a button that opens that bout with its position already set. */
 export function TemplateRunSteps({
-  run, entries, onShoot,
+  run, entries, zeroed, onShoot,
 }: {
   run: TemplateRun
   entries: ShotLike[]
+  /** Whether the session's zero has been confirmed. */
+  zeroed: boolean
   onShoot: (step: TemplateStep, index: number) => void
 }) {
-  const done = stepsDone(run.steps, entries)
+  const { done, next } = templateProgress(run.steps, entries, zeroed)
+  const score = testScoreText(run, entries)
   return (
     <div className="card" style={{ marginBottom: 10 }}>
       <strong>{run.name}</strong>
       <p className="meta" style={{ margin: '2px 0 8px' }}>
-        {done >= run.steps.length ? 'Every step shot.' : `Step ${done + 1} of ${run.steps.length}`}
+        {next >= run.steps.length ? 'Every step shot.' : `Step ${next + 1} of ${run.steps.length}`}
       </p>
+      {score && <p style={{ margin: '0 0 8px', fontWeight: 600 }}>{score}</p>}
       {run.steps.map((step, i) => {
         const label = `${i + 1}. ${stepLabel(step)}`
-        if (i < done) {
+        if (done[i]) {
           return <div key={i} className="meta" style={{ padding: '4px 0' }}>✓ {label}</div>
         }
-        if (i === done) {
+        if (i === next) {
           return (
             <button key={i} className="primary" style={{ width: '100%', margin: '4px 0' }} onClick={() => onShoot(step, i)}>
-              {label} — shoot it
+              {label} — {step.kind === 'zero' ? 'log it' : 'shoot it'}
             </button>
           )
         }

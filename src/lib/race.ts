@@ -1,10 +1,29 @@
-/** Small rules about a race session: its course length, and keeping its stage times with its date. */
-import type { MetalBout } from './types'
+/** Small rules about a race session: its laps, and keeping its stage times with its date. */
+import { RACE_STAGES, type MetalBout, type RaceType } from './types'
 
-/** "7.5 km", or nothing when the course length was not recorded. */
+/** "7.5 km", or nothing when the length was not recorded. */
 export const formatKm = (km: number | null | undefined): string => (km && km > 0 ? `${Number(km.toFixed(2))} km` : '')
 
-/** A typed course length as kilometres: null when empty, undefined when it is not a usable number. */
+/** A lap before each shoot, and one to the finish. */
+export const raceLaps = (type: RaceType): number => RACE_STAGES[type].length + 1
+
+const toHundredths = (n: number) => Math.round(n * 100) / 100
+
+// The athlete gives the lap length. What is stored is the whole course (lap × laps),
+// so races recorded before laps were asked for still read correctly.
+export const lapKm = (courseKm: number | null | undefined, type: RaceType): number | null =>
+  courseKm && courseKm > 0 ? toHundredths(courseKm / raceLaps(type)) : null
+
+export const courseKmFor = (lap: number | null, type: RaceType): number | null =>
+  lap ? toHundredths(lap * raceLaps(type)) : null
+
+/** "3 × 2.5 km", or nothing when the lap length was not recorded. */
+export const formatLaps = (courseKm: number | null | undefined, type: RaceType): string => {
+  const lap = lapKm(courseKm, type)
+  return lap ? `${raceLaps(type)} × ${formatKm(lap)}` : ''
+}
+
+/** A typed length as kilometres: null when empty, undefined when it is not a usable number. */
 export function parseKm(text: string): number | null | undefined {
   const t = text.trim().replace(',', '.')
   if (t === '') return null

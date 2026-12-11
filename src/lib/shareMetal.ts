@@ -2,7 +2,7 @@ import type { MetalBout, Workout } from './types'
 import { METAL_TARGETS, comboLabel, hitsOf } from './metal'
 import { comboRounds, raceLabel, summariseMetal, summariseRace } from './metalSummary'
 import { formatRangeTime } from './time'
-import { formatKm } from './race'
+import { formatLaps } from './race'
 import {
   APP_URL, COLORS, HEIGHT, WIDTH, canvasToBlob, deliverImage, drawBadge, drawQrCode, hexToRgba, tierFor, wrapText, type Tier,
 } from './share'
@@ -271,7 +271,7 @@ export async function buildRaceImage(workout: Workout, stagesIn: MetalBout[]): P
   // The grade's name and tagline stay; its colours become the race's.
   const tier: Tier = { ...grade, wash: RACE_WASH, deep: RACE_ORANGE }
   const { canvas, ctx } = newCanvas()
-  drawCardTop(ctx, tier, PAGE_TITLE(workout), `${raceLabel(type)}${workout.courseKm ? ` · ${formatKm(workout.courseKm)}` : ''} · ${race.complete ? tier.tagline : `${race.stages.length} of ${race.expectedStages} stages`}`)
+  drawCardTop(ctx, tier, PAGE_TITLE(workout), `${raceLabel(type)}${workout.courseKm ? ` · ${formatLaps(workout.courseKm, type)}` : ''} · ${race.complete ? tier.tagline : `${race.stages.length} of ${race.expectedStages} stages`}`)
 
   ctx.textAlign = 'center'
   ctx.fillStyle = RACE_ORANGE

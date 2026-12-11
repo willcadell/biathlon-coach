@@ -18,7 +18,7 @@ import { clickSummary } from '../lib/clicks'
 import { clockTime, fromLocalInput, rangeTimeNote, toLocalInput } from '../lib/time'
 import { RangeTimeField } from './RangeTimeField'
 import { RaceDetails } from './RaceDetails'
-import { pastStageTime } from '../lib/race'
+import { courseKmFor, formatKm, lapKm, pastStageTime, raceLaps } from '../lib/race'
 import { PageTitle } from './LibraryLink'
 import { MiniTargets } from './MiniTargets'
 import { Confetti, fireSmallConfetti, type ConfettiKind } from './Confetti'
@@ -29,7 +29,7 @@ import { DryfireTimer } from './DryfireTimer'
 import { SensorSessionCard } from './SensorSessionCard'
 import { NationalTestCard, NationalTestView } from './NationalTestView'
 import { SaveTemplateCard, TemplateRunSteps, WorkoutChooser } from './TemplateViews'
-import { pendingAsShot, type ShotLike } from '../lib/templates'
+import { comboIdFor, pendingAsShot, templateSessionName, testScoreText, type ShotLike } from '../lib/templates'
 import { singleCombo } from '../lib/metalSummary'
 import { DryfireIcon, GoArrow, PencilIcon, RaceMedalIcon, RangeIcon, ShareIcon, TrashIcon } from './icons'
 
@@ -135,29 +135,33 @@ function WindCard({ workout, onChange }: { workout: Workout; onChange: (w: Worko
  *  Edit link, rather than leaving the whole picker on screen for the rest of
  *  the race. Chosen at the "Race" start button is only a default — nothing
  *  counts as chosen until it's tapped, so a fresh race opens the picker. */
-function RaceTypeFields({
-  raceType, open, onPick, onEdit,
-}: { raceType: RaceType; open: boolean; onPick: (r: RaceType) => void; onEdit: () => void }) {
-  if (!open) {
-    return (
-      <div className="row" style={{ alignItems: 'center' }}>
-        <span style={{ flex: 1, fontSize: 14 }}>
-          <span className="meta">Format · </span><strong>{RACE_TYPE_LABEL[raceType]}</strong>
-        </span>
-        <button className="link" style={{ flex: 'none' }} onClick={onEdit}>Edit</button>
-      </div>
-    )
-  }
+function RaceFormatSummary({
+  raceType, courseKm, onEdit,
+}: {
+  raceType: RaceType
+  courseKm?: number | null
+  /** Absent while the choices are already showing. */
+  onEdit?: () => void
+}) {
   return (
-    <div className="field" style={{ marginBottom: 0 }}>
-      <span>Format</span>
-      <div className="seg" style={{ flexWrap: 'wrap' }}>
-        {(Object.keys(RACE_TYPE_LABEL) as RaceType[]).map((r) => (
-          <button key={r} aria-pressed={raceType === r} onClick={() => onPick(r)} style={{ minWidth: '45%' }}>
-            {RACE_TYPE_LABEL[r]}
-          </button>
-        ))}
+    <div style={{ flex: 1, minWidth: 0, minHeight: 44, display: 'flex', flexDirection: 'column', justifyContent: 'center', fontSize: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+        <span><span className="meta">Format · </span><strong>{RACE_TYPE_LABEL[raceType]}</strong></span>
+        {onEdit && <button className="link" style={{ flex: 'none' }} onClick={onEdit}>Edit</button>}
       </div>
+      <span className="meta">{raceLaps(raceType)} laps{courseKm ? ` · ${formatKm(courseKm)}` : ''}</span>
+    </div>
+  )
+}
+
+function RaceFormatChoices({ raceType, onPick }: { raceType: RaceType; onPick: (r: RaceType) => void }) {
+  return (
+    <div className="seg" style={{ flexWrap: 'wrap', marginTop: 12 }} role="group" aria-label="Format">
+      {(Object.keys(RACE_TYPE_LABEL) as RaceType[]).map((r) => (
+        <button key={r} aria-pressed={raceType === r} onClick={() => onPick(r)} style={{ minWidth: '45%' }}>
+          {RACE_TYPE_LABEL[r]}
+        </button>
+      ))}
     </div>
   )
 }
@@ -401,7 +405,7 @@ function MetalForm({
   /** The active combo's target zone, copied onto a NEW bout the same way as
    *  comboId. Ignored when editing, for the same reason. */
   comboZone?: number | null
-  /** For a race stage, fixed by the format rather than chosen — the position
+  /** For a race stage or template step, fixed rather than chosen — the position
    *  toggle is hidden in favour of stageLabel. Ignored when editing. */
   presetPosition?: Position
   stageLabel?: string
@@ -460,7 +464,7 @@ function MetalForm({
       <h1 style={{ marginBottom: 14 }}>{stageLabel ?? (initial ? 'Edit metal bout' : comboId ? `${comboLabel(comboZone ?? null)} bout` : 'Metal bout')}</h1>
       <div className="card">
         {!initial && presetPosition ? (
-          <p className="meta" style={{ marginTop: 0 }}>{presetPosition === 'prone' ? 'Prone' : 'Standing'}, set by the race format.</p>
+          <p className="meta" style={{ marginTop: 0 }}>{presetPosition === 'prone' ? 'Prone' : 'Standing'}, set by the {celebrate === 'race' ? 'race format' : 'template'}.</p>
         ) : (
           <label className="field">
             <span>Position</span>
@@ -602,6 +606,7 @@ function SessionComplete({
   const [sheet, setSheet] = useState<{ bout?: Bout; metal?: boolean; combo?: boolean } | null>(null)
   const memberships = useMemberships()
   const best = bestBout(precisionBouts)
+  const testScore = testScoreText(workout.template, precisionBouts)
   const shownScore = useCountUp(best?.metrics.ringTotal ?? 0, 450, 600)
   const inOrder = [...precisionBouts].sort((a, b) => a.shotAt.localeCompare(b.shotAt))
   const inClub = memberships !== null && memberships.length > 0
@@ -622,6 +627,7 @@ function SessionComplete({
         <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></svg>
       </div>
       <h1>Session logged</h1>
+      {testScore && <p className="lede" style={{ marginBottom: 4 }}><strong>{testScore}</strong></p>}
       {best && (
         <p className="lede">
           Best bout: <span className="num">{shownScore}</span>/{best.metrics.ringPossible}
@@ -977,7 +983,17 @@ interface Props {
  * actually dialed in logged once at the workout level; a dryfire session is
  * just time spent and how it went, no range required.
  */
-export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, entries, onStart, onFinish, onCancel, onWorkoutChanged, onDataChanged, history, sensorSessions = [], nationalTests = [], onNationalTestChanged, onStartNationalTest, onDeleteNationalTest, templates = [], onSaveTemplate, onDeleteTemplate, pendingTargets = [], onMarkPending, onDeletePending }: Props) {
+/** A race session is Race red wherever other sessions are blue: every screen in it,
+ *  through to "Session logged". */
+export function WorkoutView(props: Props) {
+  return (
+    <div className={props.workout?.raceType ? 'session-theme race-session' : 'session-theme'}>
+      <WorkoutScreens {...props} />
+    </div>
+  )
+}
+
+function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entries, onStart, onFinish, onCancel, onWorkoutChanged, onDataChanged, history, sensorSessions = [], nationalTests = [], onNationalTestChanged, onStartNationalTest, onDeleteNationalTest, templates = [], onSaveTemplate, onDeleteTemplate, pendingTargets = [], onMarkPending, onDeletePending }: Props) {
   const [testError, setTestError] = useState('')
   // The workout for which "Start a new workout" was chosen, so the choice is per session.
   const [choseNewFor, setChoseNewFor] = useState<string | null>(null)
@@ -993,7 +1009,8 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
   const [activeComboZone, setActiveComboZone] = useState<number | null>(null)
   const [startingCombo, setStartingCombo] = useState(false)
   const [editingZero, setEditingZero] = useState(false)
-  const [pendingStage, setPendingStage] = useState<{ index: number; position: Position } | null>(null)
+  // A race stage or template step being shot. A template also names it, and says which combo it joins.
+  const [pendingStage, setPendingStage] = useState<{ index: number; position: Position; label?: string; comboId?: string } | null>(null)
   const [starting, setStarting] = useState<StartKind | null>(null)
   const [startError, setStartError] = useState('')
   const [complete, setComplete] = useState(false)
@@ -1180,7 +1197,7 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
         >
           <TrashIcon />
         </button>
-          <button className="confirm" onClick={() => setComplete(true)}>Finish session</button>
+          <button className="confirm" onClick={() => setComplete(true)}>Complete session</button>
         </div>
       </>
     )
@@ -1191,6 +1208,7 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
     setTestError('')
     try {
       await onStartNationalTest(workout!.id)
+      if (!workout!.name) onWorkoutChanged({ ...workout!, name: templateSessionName('National Team Test', workout!.startedAt) })
       setMode('nationalTest')
     } catch (e) {
       setTestError(errorMessage(e, 'Could not start the test. Check your connection and try again.'))
@@ -1207,7 +1225,12 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
         onBack={() => setMode('entries')}
         onCancel={() => {
           void (onDeleteNationalTest?.(nationalTest) ?? Promise.resolve())
-            .then(() => { setMode('entries'); onDataChanged() })
+            .then(() => {
+              // The suggested name goes with the test; one the athlete typed stays.
+              if (workout.name === templateSessionName('National Team Test', workout.startedAt)) onWorkoutChanged({ ...workout, name: '' })
+              setMode('entries')
+              onDataChanged()
+            })
             .catch((e) => setTestError(errorMessage(e, 'Could not remove the test.')))
         }}
       />
@@ -1233,11 +1256,11 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
         workoutId={workout.id}
         celebrate={workout.raceType ? 'race' : 'range'}
         initial={editingMetal ?? undefined}
-        comboId={activeComboId}
-        comboZone={activeComboZone}
+        comboId={pendingStage?.comboId ?? activeComboId}
+        comboZone={pendingStage?.comboId ? null : activeComboZone}
         presetPosition={pendingStage?.position}
         defaultShotAt={workout.raceType && pendingStage ? pastStageTime(workout.startedAt, pendingStage.index) : undefined}
-        stageLabel={pendingStage ? `Stage ${pendingStage.index + 1} — ${pendingStage.position === 'prone' ? 'Prone' : 'Standing'}` : undefined}
+        stageLabel={pendingStage ? pendingStage.label ?? `Stage ${pendingStage.index + 1} — ${pendingStage.position === 'prone' ? 'Prone' : 'Standing'}` : undefined}
         onSaved={() => { onDataChanged(); setEditingMetal(null); setPendingStage(null); setMode('entries') }}
         onCancel={() => { setEditingMetal(null); setPendingStage(null); setMode('entries') }}
       />
@@ -1247,18 +1270,19 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
   // An empty range session first asks how it should run; anything already chosen or shot skips it.
   // Once the zero is confirmed it shrinks to a line under the weather; Edit brings the log back.
   const zeroShown = !!workout.zeroConfirmedAt && !editingZero
+  const formatOpen = editingFormat || (formatConfirmedId !== workout.id && metalBouts.length === 0)
   const endCombo = () => { setActiveComboId(null); setActiveComboZone(null) }
   const showChooser = !workout.raceType && entries.length === 0 && workoutPending.length === 0 && !nationalTest && !workout.template && choseNewFor !== workout.id
 
   function finishSession() {
     const n = workoutPending.length
-    if (n > 0 && !confirm(`${n} shot target${n === 1 ? ' has' : 's have'} no photo yet, and can't be photographed once the session is finished. Finish anyway?`)) return
+    if (n > 0 && !confirm(`${n} shot target${n === 1 ? ' has' : 's have'} no photo yet, and can't be photographed once the ${workout?.raceType ? 'race' : 'session'} is complete. Complete anyway?`)) return
     setComplete(true)
   }
 
   return (
     <>
-      <h1>{workout.name || 'Workout'} {workout.raceType && <span className="pill">{RACE_TYPE_LABEL[workout.raceType]}</span>}</h1>
+      <h1>{workout.name || (workout.raceType ? 'Race' : 'Range workout')} {workout.raceType && <span className="pill">{RACE_TYPE_LABEL[workout.raceType]}</span>}</h1>
       <p className="lede">Started {fmt(workout.startedAt)}.</p>
 
       <label className="field">
@@ -1284,24 +1308,29 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
 
       {workout.raceType && (
         <div className="card">
-          <RaceDetails workout={workout} stages={metalBouts} onSaved={(next) => { onWorkoutChanged(next); onDataChanged() }} />
-          <div style={{ height: 14 }} />
-          <RaceTypeFields
-            raceType={workout.raceType}
-            open={editingFormat || (formatConfirmedId !== workout.id && metalBouts.length === 0)}
-            onPick={(r) => {
-              onWorkoutChanged({ ...workout, raceType: r })
-              setFormatConfirmedId(workout.id)
-              setEditingFormat(false)
-            }}
-            onEdit={() => setEditingFormat(true)}
-          />
+          <RaceDetails workout={workout} stages={metalBouts} parentSaves onSaved={(next) => { onWorkoutChanged(next); onDataChanged() }}>
+            <RaceFormatSummary
+              raceType={workout.raceType} courseKm={workout.courseKm}
+              onEdit={formatOpen ? undefined : () => setEditingFormat(true)}
+            />
+          </RaceDetails>
+          {formatOpen && (
+            <RaceFormatChoices
+              raceType={workout.raceType}
+              onPick={(r) => {
+                // The lap stays the same length; the course follows the format's laps.
+                onWorkoutChanged({ ...workout, raceType: r, courseKm: courseKmFor(lapKm(workout.courseKm, workout.raceType!), r) })
+                setFormatConfirmedId(workout.id)
+                setEditingFormat(false)
+              }}
+            />
+          )}
         </div>
       )}
 
       {!zeroShown && (
         <>
-          <h2>Zero clicks logged</h2>
+          <h2 id="zero-log">Zero clicks logged</h2>
           <ClickLog workout={workout} onChange={onWorkoutChanged} onConfirmed={() => setEditingZero(false)} />
         </>
       )}
@@ -1323,19 +1352,37 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
               templates={templates} error={testError}
               onNew={() => setChoseNewFor(workout.id)}
               onNationalTest={onStartNationalTest ? () => void startNationalTest() : undefined}
-              onTemplate={(t) => onWorkoutChanged({ ...workout, template: { name: t.name, steps: t.steps } })}
+              onTemplate={(t) => onWorkoutChanged({
+                ...workout, name: workout.name || templateSessionName(t.name, workout.startedAt), template: { name: t.name, steps: t.steps },
+              })}
               onDelete={onDeleteTemplate ? (t) => void onDeleteTemplate(t.id) : undefined}
             />
           )}
           {!showChooser && workout.template && (
             <TemplateRunSteps
-              run={workout.template} entries={shotSoFar}
+              run={workout.template} entries={shotSoFar} zeroed={!!workout.zeroConfirmedAt}
               onShoot={(step, index) => {
+                if (step.kind === 'zero') {
+                  // The zero log is already on the page, above the bouts.
+                  document.getElementById('zero-log')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  return
+                }
                 if (step.kind === 'precision') {
                   setPrecisionDialog({ position: step.position })
                   return
                 }
-                setPendingStage({ index, position: step.position })
+                const steps = workout.template!.steps
+                const position = step.position === 'prone' ? 'Prone' : 'Standing'
+                const inCombo = steps.filter((s) => s.combo === step.combo)
+                setPendingStage({
+                  index, position: step.position,
+                  ...(step.combo
+                    ? {
+                        label: `Combo ${step.combo}, bout ${steps.slice(0, index + 1).filter((s) => s.combo === step.combo).length} of ${inCombo.length} — ${position}`,
+                        comboId: comboIdFor(steps, entries, index) ?? uuid(),
+                      }
+                    : { label: `${position} metal` }),
+                })
                 setEditingMetal(null)
                 setMode('addMetal')
               }}
@@ -1449,7 +1496,7 @@ export function WorkoutView({ settings, shootingDirection, onOpenWeek, workout, 
         >
           <TrashIcon />
         </button>
-        <button className="confirm" onClick={finishSession}>Finish session</button>
+        <button className="confirm" onClick={finishSession}>{workout.raceType ? 'Complete race' : 'Complete session'}</button>
       </div>
       {precisionDialog && (
         <PrecisionChoiceDialog

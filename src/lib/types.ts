@@ -390,10 +390,13 @@ export type RaceType = 'sprint' | 'individual' | 'mass-start' | 'pursuit'
  *  target, no range required. */
 export type WorkoutType = 'range' | 'dryfire'
 
-/** One step of a workout template: a bout to shoot, in order. */
+/** One step of a workout template: a bout to shoot, in order, or the zero before them. */
 export interface TemplateStep {
-  kind: 'precision' | 'metal'
+  /** A zero is not a bout: it is done when the session's zero is confirmed. */
+  kind: 'precision' | 'metal' | 'zero'
   position: Position
+  /** Metal bouts with the same number are shot as one combo, with no target heart-rate zone. */
+  combo?: number
 }
 
 /** A reusable sequence of bouts, saved from a workout the athlete shot. */

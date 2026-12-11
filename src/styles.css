@@ -852,3 +852,12 @@ button.season-ribbon__phase { cursor: pointer; }
   .landing-sample { grid-template-columns: 260px 1fr; align-items: center; }
   .landing-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* --- A race session -------------------------------------------------------- */
+/* The wrapper takes no space; it only changes what "blue" means inside it. */
+.session-theme { display: contents; }
+.race-session { --series-1: color-mix(in srgb, var(--series-2) 80%, black); }
+/* As text on a dark background the deepened red is too dim. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .race-session button.link:not(.danger) { color: var(--series-2); }
+}

@@ -26,7 +26,7 @@ import { formatRangeTime, fromLocalInput, rangeTimeNote, toLocalInput } from '..
 import { timeline } from '../src/lib/metal.ts'
 import { enqueue, scrub, type AppEvent } from '../src/lib/telemetryCore.ts'
 import { ARTICLES, ARTICLE_TAGS, articlesFrom, issueLabel, newArticles } from '../src/lib/articles.ts'
-import { formatKm, parseKm, pastStageTime, shiftStageTimes } from '../src/lib/race.ts'
+import { courseKmFor, formatKm, formatLaps, lapKm, parseKm, pastStageTime, raceLaps, shiftStageTimes } from '../src/lib/race.ts'
 import { PX_PER_MM, STRIDE, findPeaks, modelInput, onTarget, peakToPhoto, planeToPhoto, viewFor, normalise } from '../src/lib/holeModelCore.ts'
 import { toTargetPlane } from '../src/lib/geometry.ts'
 import { comboRounds, postedBouts, postedHeadline, singleCombo, summariseMetal, summariseRace } from '../src/lib/metalSummary.ts'
@@ -36,7 +36,7 @@ import { precisionWindow } from '../src/lib/advice.ts'
 import { BOUT_TAGS, checkinText, cleanCheckin, cleanTags, tagsText } from '../src/lib/sessionFeel.ts'
 import { assessFinding, planWithFeedback, type FeedbackEvent } from '../src/lib/feedbackRules.ts'
 import { DIFFERENTIALS, alternativesFor, checkFor } from '../src/lib/differentials.ts'
-import { pendingAsShot, stepLabel, stepsDone, stepsFromEntries, summariseSteps } from '../src/lib/templates.ts'
+import { PRECISION_30_30, VOLUME_PRONE_COMBOS, VOLUME_STANDING_COMBOS, comboIdFor, pendingAsShot, stepLabel, stepsDone, stepsFromEntries, summariseSteps, templateProgress, templateSessionName, testScoreText } from '../src/lib/templates.ts'
 
 const CTX = settingsContext(DEFAULT_SETTINGS)
 
@@ -842,6 +842,31 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   })())
   ok('template: a session with pending targets saves them as precision steps', stepsFromEntries([pendingAsShot({ id: 'x', workoutId: 'w', shotAt: when(1), position: 'prone' }), met('prone', 2)]).map((s) => s.kind).join() === 'precision,metal')
   ok('template: a step is its position and kind', stepLabel({ kind: 'precision', position: 'prone' }) === 'Prone precision')
+  const target = (position: Position, n: number, ringTotal: number) => ({ kind: 'precision' as const, position, shotAt: when(n), metrics: { ringTotal } })
+  const test = [target('prone', 1, 90), target('prone', 2, 91), target('prone', 3, 92), target('standing', 4, 80), target('standing', 5, 81), target('standing', 6, 82)]
+  ok('30/30: six targets of ten, prone first', summariseSteps(PRECISION_30_30.steps) === '3 × prone precision, 3 × standing precision')
+  ok('30/30: all six targets total out of 600', testScoreText(PRECISION_30_30, test) === 'Score: 516 / 600')
+  ok('30/30: part way through is a running total', testScoreText(PRECISION_30_30, test.slice(0, 2)) === 'Score so far: 181 / 200')
+  ok('30/30: a shot target waiting for its photo adds nothing yet', testScoreText(PRECISION_30_30, [test[0], pendingAsShot({ id: 'p', workoutId: 'w', shotAt: when(2), position: 'prone' })]) === 'Score so far: 90 / 100')
+  ok('30/30: an extra target after the six is not counted', testScoreText(PRECISION_30_30, [...test, target('standing', 7, 100)]) === 'Score: 516 / 600')
+  ok('30/30: no score for another template', testScoreText({ name: 'Mine', steps: PRECISION_30_30.steps }, test) === null)
+  const volume = VOLUME_STANDING_COMBOS.steps
+  ok('combos: zero, one metal bout each way, then two standing combos of four', volume.map(stepLabel).join('|') === ['Zero', 'Prone metal', 'Standing metal', ...Array(4).fill('Standing metal, combo 1'), ...Array(4).fill('Standing metal, combo 2')].join('|'))
+  ok('combos: the prone workout has prone combos', VOLUME_PRONE_COMBOS.steps.filter((s) => s.combo).every((s) => s.position === 'prone') && VOLUME_PRONE_COMBOS.steps.length === 11)
+  ok('combos: the zero comes first', templateProgress(volume, [], false).next === 0)
+  ok('combos: a confirmed zero moves to the first bout', templateProgress(volume, [], true).next === 1)
+  ok('combos: an unconfirmed zero does not block the bouts, and stays unticked', (() => {
+    const p = templateProgress(volume, [met('prone', 1)], false)
+    return p.next === 2 && !p.done[0] && p.done[1]
+  })())
+  const inCombo = (n: number, comboId: string | null) => ({ ...met('standing', n), comboId })
+  const shotCombos = [met('prone', 1), met('standing', 2), inCombo(3, 'one'), inCombo(4, 'one')]
+  ok('combos: a later bout joins the combo already begun', comboIdFor(volume, shotCombos, 5) === 'one')
+  ok('combos: the second combo starts fresh', comboIdFor(volume, [...shotCombos, inCombo(5, 'one'), inCombo(6, 'one')], 7) === null)
+  ok('template: a session is named for the template and its date', (() => {
+    const name = templateSessionName('Volume Prone Combos', when(0))
+    return name.startsWith('Volume Prone Combos – ') && name.includes('2026')
+  })())
   ok('template: a summary groups repeats', summariseSteps([...steps.slice(0, 2), { kind: 'metal', position: 'prone' }, { kind: 'metal', position: 'prone' }]) === 'Prone precision, standing precision, 2 × prone metal')
 }
 
@@ -1088,8 +1113,11 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   ok('hole model: luminance is normalised to whole levels between about 25 and 225', lum.every((v) => Number.isInteger(v)) && Math.min(...lum) >= 0 && Math.max(...lum) <= 255 && Math.abs(Math.min(...lum) - 25) < 12 && Math.abs(Math.max(...lum) - 225) < 12)
 }
 
-// Race date and course length
+// Race date and laps
 {
+  ok('race: a sprint is 3 laps, the others 5', raceLaps('sprint') === 3 && raceLaps('individual') === 5 && raceLaps('pursuit') === 5 && raceLaps('mass-start') === 5)
+  ok('race: the course is the lap times the laps, and reads back as the lap', courseKmFor(2.5, 'sprint') === 7.5 && courseKmFor(2.5, 'individual') === 12.5 && lapKm(7.5, 'sprint') === 2.5 && lapKm(courseKmFor(3.33, 'sprint'), 'sprint') === 3.33 && courseKmFor(null, 'sprint') === null && lapKm(null, 'sprint') === null)
+  ok('race: laps show as count and length', formatLaps(7.5, 'sprint') === '3 × 2.5 km' && formatLaps(null, 'sprint') === '')
   ok('race: course length reads and shows in kilometres', parseKm('7.5') === 7.5 && parseKm(' 12,5 ') === 12.5 && parseKm('') === null && formatKm(7.5) === '7.5 km' && formatKm(10) === '10 km' && formatKm(null) === '')
   ok('race: nonsense course lengths are refused', parseKm('abc') === undefined && parseKm('0') === undefined && parseKm('-3') === undefined && parseKm('500') === undefined)
   const stage = (id: string, shotAt: string): MetalBout => ({ kind: 'metal', id, workoutId: 'r', shotAt, position: 'prone', heartRate: 0, comboId: null, targetZone: null, hits: Object.fromEntries(METAL_TARGETS.map((t) => [t, true])) as Record<MetalTarget, boolean> })

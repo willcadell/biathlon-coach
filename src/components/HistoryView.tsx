@@ -6,7 +6,7 @@ import { RACE_TYPE_LABEL, faceById } from '../lib/types'
 import { DISCS_PER_METAL_BOUT, comboLabel, groupEntries, hitCount, hitsOf } from '../lib/metal'
 import { singleCombo } from '../lib/metalSummary'
 import { RaceDetails } from './RaceDetails'
-import { formatKm } from '../lib/race'
+import { formatLaps } from '../lib/race'
 import { boutImageUrl, boutThumbUrls, deleteBout, deleteMetalBout, deleteSensorSession, deleteWorkout, putWorkout } from '../lib/db'
 import { devModeOn, makeWorkoutLive } from '../lib/dev'
 import { errorMessage } from '../lib/errors'
@@ -401,7 +401,7 @@ export function HistoryView({ workouts, bouts, metalBouts, settings, onChanged, 
           {openWorkout.raceType && <span className="pill">{RACE_TYPE_LABEL[openWorkout.raceType]}</span>}
         </h1>
         <p className="lede">
-          {fmt(openWorkout.startedAt)}{openWorkout.courseKm ? ` · ${formatKm(openWorkout.courseKm)}` : ''} · {WIND_LABEL[openWorkout.wind]}
+          {fmt(openWorkout.startedAt)}{openWorkout.raceType && openWorkout.courseKm ? ` · ${formatLaps(openWorkout.courseKm, openWorkout.raceType)}` : ''} · {WIND_LABEL[openWorkout.wind]}
           {openWorkout.wind !== 'none' && ` from ${openWorkout.windDirection} o'clock`}
           {openWorkout.clickLog.length > 0 && ` · ${clickSummary(openWorkout.clickLog)}`}
         </p>
@@ -413,7 +413,7 @@ export function HistoryView({ workouts, bouts, metalBouts, settings, onChanged, 
             <button className="confirm" style={{ marginTop: 12 }} onClick={() => setEditingId(null)}>Done</button>
           </div>
         ) : (
-          <p><button className="link" onClick={() => setEditingId(openWorkout.id)}>Edit race date and course length</button></p>
+          <p><button className="link" onClick={() => setEditingId(openWorkout.id)}>Edit race date and lap length</button></p>
         ))}
 
         {openWorkout.notes && (
