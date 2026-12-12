@@ -1,7 +1,7 @@
 import type { MetalBout, MetalTarget, NationalTest, PendingTarget, Position, ShootingDirection, WorkoutEntry } from './types'
 
 /** The five targets, left to right, in the order they're always named. */
-export const METAL_TARGETS: readonly MetalTarget[] = ['alpha', 'beta', 'charlie', 'delta', 'echo']
+export const METAL_TARGETS: readonly MetalTarget[] = ['alpha', 'bravo', 'charlie', 'delta', 'echo']
 
 /** Targets on the range. Fixed by the discipline, not configurable. */
 export const DISCS_PER_METAL_BOUT = METAL_TARGETS.length

@@ -208,7 +208,7 @@ export interface Bout {
  */
 /** The five metal targets, left to right as the shooter sees them downrange —
  *  standard biathlon call signs. */
-export type MetalTarget = 'alpha' | 'beta' | 'charlie' | 'delta' | 'echo'
+export type MetalTarget = 'alpha' | 'bravo' | 'charlie' | 'delta' | 'echo'
 
 /** How a bout's `shotAt` came to be. 'live': stamped as it happened (when the bout was opened, or
  *  when the athlete said "shot"). 'entered': set by hand afterwards. Absent on bouts saved before

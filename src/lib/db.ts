@@ -402,7 +402,7 @@ export function toMetalBout(row: MetalRow): MetalBout {
     position: row.position,
     hits: {
       alpha: row.hit_alpha,
-      beta: row.hit_beta,
+      bravo: row.hit_beta,
       charlie: row.hit_charlie,
       delta: row.hit_delta,
       echo: row.hit_echo,
@@ -424,7 +424,7 @@ export async function putMetalBout(bout: MetalBout): Promise<void> {
     shot_at: bout.shotAt,
     position: bout.position,
     hit_alpha: bout.hits.alpha,
-    hit_beta: bout.hits.beta,
+    hit_beta: bout.hits.bravo,
     hit_charlie: bout.hits.charlie,
     hit_delta: bout.hits.delta,
     hit_echo: bout.hits.echo,

@@ -36,7 +36,7 @@ const missesByDisc = (bouts: MetalBout[]): Record<MetalTarget, number> => {
 }
 
 const SIDE: Record<MetalTarget, 'left' | 'middle' | 'right'> = {
-  alpha: 'left', beta: 'left', charlie: 'middle', delta: 'right', echo: 'right',
+  alpha: 'left', bravo: 'left', charlie: 'middle', delta: 'right', echo: 'right',
 }
 
 /** The bouts the read is built from: the last 60 days, newest 40; after a long
