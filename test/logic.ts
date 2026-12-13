@@ -320,9 +320,9 @@ ok('every phase has a label', (['transition', 'general', 'specific', 'early', 'c
 ok('month edges: 1 June is general, 31 August too, 1 September specific', seasonPhase(new Date(2026, 5, 1)) === 'general' && seasonPhase(new Date(2026, 7, 31)) === 'general' && seasonPhase(new Date(2026, 8, 1)) === 'specific')
 
 // --- Shooting direction: alpha is leftmost, echo rightmost.
-ok('alpha to echo fires alpha first', shotOrder('alpha_to_echo').join() === 'alpha,beta,charlie,delta,echo')
-ok('echo to alpha fires echo first', shotOrder('echo_to_alpha').join() === 'echo,delta,charlie,beta,alpha')
-ok('shot order never touches the master list', METAL_TARGETS.join() === 'alpha,beta,charlie,delta,echo')
+ok('alpha to echo fires alpha first', shotOrder('alpha_to_echo').join() === 'alpha,bravo,charlie,delta,echo')
+ok('echo to alpha fires echo first', shotOrder('echo_to_alpha').join() === 'echo,delta,charlie,bravo,alpha')
+ok('shot order never touches the master list', METAL_TARGETS.join() === 'alpha,bravo,charlie,delta,echo')
 
 // --- Never silent once there is enough to judge: an ordinary round group,
 // centred, with nothing a rule can name and too loose for the "nothing broken"
@@ -431,7 +431,7 @@ const metal = (position: Position, missed: MetalTarget[]): MetalBout => ({
   shotAt: new Date().toISOString(), position, heartRate: 0, comboId: null, targetZone: null,
   hits: Object.fromEntries(METAL_TARGETS.map((t) => [t, !missed.includes(t)])) as Record<MetalTarget, boolean>,
 })
-const metalSet = [metal('prone', []), metal('prone', ['alpha']), metal('standing', ['alpha', 'beta'])]
+const metalSet = [metal('prone', []), metal('prone', ['alpha']), metal('standing', ['alpha', 'bravo'])]
 const stats = metalStats(metalSet)
 const proneStat = stats.find((s) => s.position === 'prone')
 const standingStat = stats.find((s) => s.position === 'standing')
@@ -439,7 +439,7 @@ ok('metal hit rate averages across bouts of the same position', proneStat?.hitRa
 ok('metal hit rate is independent per position', standingStat?.hitRatePct === 60, JSON.stringify(standingStat))
 ok('a position with no metal bouts is left out', metalStats([metal('prone', [])]).length === 1)
 ok('no metal bouts gives no stats', metalStats([]).length === 0)
-ok('hitCount and missCount are complementary', hitCount(metal('prone', ['alpha', 'beta']).hits) + missCount(metal('prone', ['alpha', 'beta']).hits) === METAL_TARGETS.length)
+ok('hitCount and missCount are complementary', hitCount(metal('prone', ['alpha', 'bravo']).hits) + missCount(metal('prone', ['alpha', 'bravo']).hits) === METAL_TARGETS.length)
 
 // A target missed disproportionately often is exactly the pattern per-target
 // recording exists to surface — a bare miss count could never show this.
@@ -585,7 +585,7 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
     ...over,
   })
   const metal = [
-    mb('m1', 't', ['beta', 'echo'], { comboId: 'combo-1', targetZone: 2, rangeSeconds: 38.4 }),
+    mb('m1', 't', ['bravo', 'echo'], { comboId: 'combo-1', targetZone: 2, rangeSeconds: 38.4 }),
     mb('m2', 'r', []),
     mb('m3', 'd', []), // a metal bout hanging off a dry-fire session must not leak in
   ]
@@ -683,7 +683,7 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
     goalAchievedText(goal({}))=== null && /^Achieved .+ at 90%$/.test(goalAchievedText(goal({ achievedAt: new Date().toISOString(), achievedValue: 90 })) ?? ''))
   // Range goals leave race bouts to Race performance
   const raceWk: Workout = { id: 'race1', startedAt: day(12), name: '', workoutType: 'range', wind: 'none', windDirection: '12', clickLog: [], notes: '', coachNotes: [], raceType: 'sprint', dryfireMinutes: 0 }
-  const raceMissed = { ...metalAt(12, 'prone', ['alpha', 'beta', 'charlie', 'delta', 'echo']), id: 'mrace', workoutId: 'race1' }
+  const raceMissed = { ...metalAt(12, 'prone', ['alpha', 'bravo', 'charlie', 'delta', 'echo']), id: 'mrace', workoutId: 'race1' }
   const withRace = evaluateGoal(goal({}), { workouts: [raceWk], bouts: [], metalBouts: [...five, raceMissed] }, today)
   ok('goal: a metal goal ignores race bouts', withRace.sample === 5 && withRace.value !== null && Math.abs(withRace.value - 96) < 1e-9)
 
@@ -799,7 +799,7 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   ok('nt: a stage is never shorter than a tenth of a second', stageSecondsFromTaps([2, 2.5], 3).every((x) => x >= 0.1))
   ok('timeline: a bout shot between two others sits between them, whenever its photo comes', (() => {
     const at = (s: number) => new Date(Date.UTC(2026, 10, 3, 12, 0, s)).toISOString()
-    const m = (id: string, s: number, comboId: string | null = null) => ({ kind: 'metal', id, workoutId: 'w', shotAt: at(s), position: 'prone', heartRate: 0, comboId, targetZone: null, hits: { alpha: true, beta: true, charlie: true, delta: true, echo: true } }) as never
+    const m = (id: string, s: number, comboId: string | null = null) => ({ kind: 'metal', id, workoutId: 'w', shotAt: at(s), position: 'prone', heartRate: 0, comboId, targetZone: null, hits: { alpha: true, bravo: true, charlie: true, delta: true, echo: true } }) as never
     const entries = [m('a', 0), m('c1', 100, 'c'), m('c2', 130, 'c'), m('z', 400)]
     const items = timeline(entries, [{ id: 'p', workoutId: 'w', shotAt: at(60), position: 'prone' }], null)
     const names = items.map((i) => ('pending' in i ? 'pending' : 'test' in i ? 'test' : 'rounds' in i.group ? 'combo' : (i.group as { id: string }).id))
@@ -826,7 +826,7 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   const prec = (position: Position, n: number) => ({ ...bout(position, [{ x: 0, y: 0 }]), shotAt: when(n) })
   const met = (position: Position, n: number): MetalBout => ({
     kind: 'metal', id: `m${n}`, workoutId: 'w', shotAt: when(n), position,
-    hits: { alpha: true, beta: true, charlie: true, delta: true, echo: true }, heartRate: 0, comboId: null, targetZone: null,
+    hits: { alpha: true, bravo: true, charlie: true, delta: true, echo: true }, heartRate: 0, comboId: null, targetZone: null,
   })
   // Entered out of order on purpose: the steps follow the time shot.
   const entries = [met('standing', 4), prec('prone', 1), met('prone', 3), prec('standing', 2)]
@@ -902,7 +902,7 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
   })
   const bs = [
     mbx('a', 3, [], { heartRate: 150, rangeSeconds: 30 }),
-    mbx('b', 1, ['beta', 'echo'], { position: 'standing', heartRate: 160, rangeSeconds: 40.5 }),
+    mbx('b', 1, ['bravo', 'echo'], { position: 'standing', heartRate: 160, rangeSeconds: 40.5 }),
     mbx('c', 2, ['alpha']),
   ]
   const sm = summariseMetal(bs)
@@ -934,7 +934,7 @@ function paintSquare(img: PixelBuffer, x0: number, y0: number, size: number, gra
     ],
   }
   const back = postedBouts(snap)
-  ok('post: a snapshot reads back as bouts with hits per target', back.length === 2 && back[0].hits.echo === true && back[1].hits.beta === false && back[1].hits.charlie === true)
+  ok('post: a snapshot reads back as bouts with hits per target', back.length === 2 && back[0].hits.echo === true && back[1].hits.bravo === false && back[1].hits.charlie === true)
   ok('post: heart rate is never in a snapshot, range time only when timed', back[0].heartRate === 0 && back[0].rangeSeconds === 31.4 && back[1].rangeSeconds === undefined)
   ok('post: a combo headline', postedHeadline('combo', snap).title === 'Zone 3 Combo' && postedHeadline('combo', snap).detail === '8/10 · 80% · 2 bouts')
   ok('post: a metal session headline', postedHeadline('metal', { ...snap, zone: null }).title === 'Metal session' && postedHeadline('metal', { ...snap, zone: null }).detail.endsWith('2 bouts'))

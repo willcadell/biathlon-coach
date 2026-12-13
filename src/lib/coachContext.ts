@@ -146,7 +146,7 @@ export function buildCoachContext(
     zeroAdjustments,
     windConditions,
     conventions: {
-      discOrder: 'discHits[0..4] = alpha, beta, charlie, delta, echo — left to right downrange',
+      discOrder: 'discHits[0..4] = alpha, bravo, charlie, delta, echo — left to right downrange',
       zeroClicks: 'Signed net clicks per logged adjustment, as movement of the point of impact: + up / + right, − down / − left',
       windDirection: 'Clock position the wind blows FROM, facing the target: 12 headwind, 6 tailwind, 3 and 9 full crosswind',
       windStrength: 'Strength band only (none, light, moderate, strong) — no speed is recorded',
