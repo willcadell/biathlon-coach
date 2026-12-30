@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Bout, BoutTag, Checkin, ClickAdjustment, MetalBout, MetalTarget, NationalTest, PendingTarget, Position, RaceType, SensorSession, Settings, ShootingDirection, TemplateStep, Wind, WindDirection, Workout, WorkoutEntry, WorkoutTemplate } from '../lib/types'
 import { RACE_STAGES, RACE_TYPE_LABEL } from '../lib/types'
 import { DISCS_PER_METAL_BOUT, METAL_TARGETS, ZONES, ZONE_COLOR, allMissed, comboLabel, hitCount, hitsOf, missCount, timeline } from '../lib/metal'
-import { deleteBout, deleteMetalBout, deleteSensorSession, putMetalBout, putSensorSession } from '../lib/db'
+import { deleteBout, deleteMetalBout, deleteSensorSession, putMetalBout } from '../lib/db'
 import { analyse } from '../lib/diagnostics'
 import { errorMessage } from '../lib/errors'
 import { uuid } from '../lib/id'
@@ -24,7 +24,6 @@ import { MiniTargets } from './MiniTargets'
 import { Confetti, fireSmallConfetti, type ConfettiKind } from './Confetti'
 import { TrainingWeekLine } from './TrainingWeek'
 import { BoutTagPicker, CheckinCard } from './SessionFeel'
-import { SensorTrainerCard } from './SensorTrainer'
 import { DryfireTimer } from './DryfireTimer'
 import { SensorSessionCard } from './SensorSessionCard'
 import { NationalTestCard, NationalTestView } from './NationalTestView'
@@ -959,7 +958,7 @@ interface Props {
   shootingDirection?: ShootingDirection
   /** Opens "Your week" in Analysis, from the line under the title. */
   onOpenWeek?: () => void
-  /** Every saved sensor session; this workout's are shown under the sensor trainer. */
+  /** Every saved sensor session; this workout's are shown on its dry-fire screen. */
   sensorSessions?: SensorSession[]
   /** Every saved National Team test; a range workout may hold one, shot with the guided view. */
   nationalTests?: NationalTest[]
@@ -1172,20 +1171,6 @@ function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entr
           />
         </label>
 
-        <SensorTrainerCard
-          position="prone"
-          onFinish={(r) => {
-            onWorkoutChanged({
-              ...workout,
-              dryfireMinutes: (workout.dryfireMinutes || 0) + r.minutes,
-              notes: workout.notes ? `${workout.notes}\n${r.line}` : r.line,
-            })
-            // Keep the session itself, with its shots and routes, so History and Analysis can read it later.
-            void putSensorSession({ id: uuid(), workoutId: workout.id, ...r.session })
-              .then(onDataChanged)
-              .catch((e) => console.error('Could not save the sensor session', e))
-          }}
-        />
         {sensorSessions.filter((s) => s.workoutId === workout.id).map((s) => (
           <SensorSessionCard
             key={s.id} session={s}
