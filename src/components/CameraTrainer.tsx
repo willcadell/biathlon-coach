@@ -3,8 +3,9 @@ import { CAMERA_TARGETS, CameraSession, SET_AFTER, ZERO_SHOTS, cameraTargetOf } 
 import { linkKinds, openLink, type CameraLink, type Command, type LinkKind, type LinkState } from '../lib/camera/link'
 import { DISC_DIAMETER_MM, legStats, targetCentre } from '../lib/sensor'
 import type { Position, SensorSession } from '../lib/types'
-import { facts, focusOf } from '../lib/camera/coach'
-import { createSound, spokenShot, toneFor, type SoundMode } from '../lib/camera/sound'
+import { cleaned, facts, focusOf } from '../lib/camera/coach'
+import { fireSmallConfetti } from './Confetti'
+import { createSound, PEAL_MS, spokenShot, toneFor, type SoundMode } from '../lib/camera/sound'
 import { CameraReview, LastTime, ShotBrowser } from './CameraCoach'
 import { CameraView } from './CameraView'
 import { DryfireIcon, TrashIcon } from './icons'
@@ -15,7 +16,7 @@ import type { SensorResult } from './SensorTrainer'
 
 const BOUT = 5
 const SOUND_KEY = 'camera-sound'
-const SOUND_LABEL: Record<SoundMode, string> = { off: 'Silent', shots: 'Speak shots', aim: 'Shots + aim tone' }
+const SOUND_LABEL: Record<SoundMode, string> = { off: 'Silent', shots: 'Call shots', aim: 'Shots + aim tone' }
 const savedSound = (): SoundMode => {
   const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(SOUND_KEY)
   return v === 'off' || v === 'aim' ? v : 'shots'
@@ -86,6 +87,7 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
   const soundNow = useRef(soundMode)            // for the handler of arriving data, which outlives many redraws
   soundNow.current = soundMode
   const warned = useRef(false)                  // the camera-moved warning has been spoken
+  const cleanAt = useRef(0)                     // the shot that completed the last clean, so no shot counts towards two
 
   const now = () => performance.now() - origin.current
   const s = session.current
@@ -112,7 +114,7 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
   // there is always room below to scroll that far.
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (phase === 'running') top.current?.scrollIntoView({ block: 'start' })
+    if (phase === 'running' || phase === 'review') top.current?.scrollIntoView({ block: 'start' })
   }, [phase])
 
   const dropped = useRef(false)
@@ -181,19 +183,30 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
     const n = cam.marks.length
     if (n <= spoken.current) return
     spoken.current = n
-    if (soundNow.current === 'off') return
     window.setTimeout(() => {
-      const shot = cam.shots()[n - 1]
+      const shots = cam.shots()
+      const shot = shots[n - 1]
       if (!shot || cam !== session.current) return
-      let words = spokenShot(facts(shot), cam.position, { settling: cam.settling, needed: SET_AFTER[cam.position] })
+      // The same burst as a clean bout on the range. Not before the zero is set, nor if the camera is creeping.
+      const clean = !cam.settling && !cam.creep && n - cleanAt.current >= BOUT && cleaned(shots.slice(0, n))
+      if (clean) {
+        cleanAt.current = n
+        fireSmallConfetti('dryfire')
+      }
+      if (soundNow.current === 'off') return
+      const call = spokenShot(facts(shot), cam.position, { settling: cam.settling, needed: SET_AFTER[cam.position] })
+      let words = call.words
       const way = cam.creep
       if ((way || cam.moved) && !warned.current) {
         warned.current = true
-        words += way ? `. Check the camera case, shots are creeping ${way}` : '. Check the camera, it may have moved'
+        words = [words, way ? `Check the camera case, shots are creeping ${way}` : 'Check the camera, it may have moved'].filter(Boolean).join('. ')
       }
-      quietUntil.current = performance.now() + 2000
+      const bells = clean ? PEAL_MS : call.ding ? 500 : 0   // the bells first, then anything to say
+      quietUntil.current = performance.now() + bells + 1500
       sound.current.tone(null)
-      sound.current.say(words)
+      if (clean) sound.current.peal()
+      else if (call.ding) sound.current.ding()
+      sound.current.say(words, bells)
     }, 150)
   }
 
@@ -202,13 +215,17 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
     localStorage.setItem(SOUND_KEY, mode)
     sound.current.unlock()
     if (mode === 'off') sound.current.tone(null)
-    else sound.current.say(mode === 'aim' ? 'Shots and aim tone' : 'Speaking shots')
+    else {
+      sound.current.ding()                  // so the athlete knows what a hit sounds like
+      sound.current.say(mode === 'aim' ? 'Shots and aim tone' : 'Speaking shots', 500)
+    }
   }
 
   async function start(kind: LinkKind) {
     if (soundMode !== 'off') sound.current.unlock()     // inside the click, or the browser stays silent
     spoken.current = 0
     warned.current = false
+    cleanAt.current = 0
     setError('')
     setPhase('connecting')
     session.current = new CameraSession(position)
@@ -242,19 +259,12 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
     }
   }
 
-  async function finish() {
-    const cam = session.current
+  /** Hands a session's shots to the workout, if there is enough to keep. */
+  function record(cam: CameraSession): boolean {
     const shots = cam.shots()
-    const minutes = Math.max(1, Math.round((Date.now() - startedAt.current) / 60000))
-    await link.current?.close()
-    if (!shots.length) { setPhase('idle'); onClose(); return }
     // Too few to zero from: where they landed is unknown, so there is nothing true to keep.
-    if (cam.zeroing) {
-      cam.note = `Not saved: without a calibration it takes ${ZERO_SHOTS} shots to zero, and there ${shots.length === 1 ? 'was 1' : `were ${shots.length}`}.`
-      setPhase('review')
-      return
-    }
-    setPhase('review')
+    if (!shots.length || cam.zeroing) return false
+    const minutes = Math.max(1, Math.round((Date.now() - startedAt.current) / 60000))
     onFinish({
       minutes, shots: shots.length, hits: cam.hits,
       line: cam.creep ? `Camera trainer: ${shots.length} shots (${cam.position}). The camera crept ${cam.creep} during the string, so hits are not counted.`
@@ -262,6 +272,37 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
         : `Camera trainer: ${cam.hits} of ${shots.length} shots grouped on the disc, zeroed from the shots (${cam.position}).`,
       session: { startedAt: new Date(startedAt.current).toISOString(), position: cam.position, minutes, shots },
     })
+    return true
+  }
+
+  async function finish() {
+    const cam = session.current
+    const count = cam.marks.length
+    await link.current?.close()
+    if (!count) { setPhase('idle'); return }        // nothing shot: stay open, ready to connect again
+    setPhase('review')
+    if (!record(cam)) cam.note = `Not saved: without a calibration it takes ${ZERO_SHOTS} shots to zero, and there ${count === 1 ? 'was 1' : `were ${count}`}.`
+  }
+
+  /** A new session on the same connection: keeps what was shot, and takes a fresh zero. For after the camera has been
+   *  bumped or tightened, or just to start a clean string. */
+  function startAgain() {
+    const cam = session.current
+    const count = cam.marks.length
+    const kept = record(cam)
+    session.current = new CameraSession(cam.position)
+    session.current.note = kept ? `Saved ${count} shots and started a new session. If the camera has moved, calibrate before you shoot.` : `Started again. ${count} shots were too few to keep.`
+    spoken.current = 0
+    warned.current = false
+    cleanAt.current = 0
+    origin.current = performance.now()
+    startedAt.current = Date.now()
+    setRouteBout(null)
+    setReplaying(false)
+    setRoutes(false)
+    send('n')                                        // the trainer forgets the old shots and says where things stand
+    changed.current = true
+    top.current?.scrollIntoView({ block: 'start' })
   }
 
   const shots = s.marks
@@ -284,15 +325,16 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
       <div className="sensor-controls">
         <div className="seg" role="group" aria-label="Position">
           {(['prone', 'standing'] as Position[]).map((p) => (
-            <button key={p} aria-pressed={position === p} disabled={running || phase === 'review'} onClick={() => setPosition(p)}>{p === 'prone' ? 'Prone' : 'Standing'}</button>
+            <button key={p} aria-pressed={position === p} disabled={running || phase === 'connecting'} onClick={() => setPosition(p)}>{p === 'prone' ? 'Prone' : 'Standing'}</button>
           ))}
         </div>
         {(phase === 'idle' || phase === 'review') && kinds.map((k, i) => (
-          <button key={k} className={i === 0 ? 'primary' : 'secondary'} onClick={() => void start(k)}>{phase === 'review' && kinds.length === 1 ? 'Start another' : CONNECT_LABEL[k]}</button>
+          <button key={k} className={i === 0 ? 'primary' : 'secondary'} onClick={() => void start(k)}>{phase !== 'review' ? CONNECT_LABEL[k] : kinds.length === 1 ? 'Start another' : `New session by ${k === 'usb' ? 'USB' : 'Bluetooth'}`}</button>
         ))}
         {phase === 'connecting' && <button className="primary" disabled>Connecting…</button>}
         {running && !shots.length && <button className="secondary" onClick={() => send('z')}>Calibrate</button>}
         {running && !shots.length && <button className="secondary" onClick={() => send('q')}>Quick zero</button>}
+        {running && shots.length > 0 && <button className="secondary" onClick={startAgain}>Start again</button>}
         {running && <button className="secondary" onClick={() => void finish()}>Finish</button>}
         {(phase === 'idle' || phase === 'review') && (
           <button className="secondary danger sensor-cancel" aria-label="Cancel" title="Cancel" onClick={onClose}><TrashIcon /></button>
@@ -323,6 +365,14 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
       {running && !s.inView && linkState !== 'lost' && (
         <div className="notice" style={{ marginBottom: 10 }}>
           Off the sheet. Bring the rifle back and it carries on{s.brightness !== null && s.brightness < 50 ? `; if it does not, add light (brightness ${s.brightness} of 255)` : ''}.
+          {!shots.length && (
+            <>
+              {' '}If your sights are already on Charlie, centre the view: a dry shot cannot count until the camera sees the sheet.
+              <div className="sensor-controls" style={{ marginTop: 8 }}>
+                <button className="secondary" onClick={() => send('m')}>Centre the view on the sheet</button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -336,13 +386,13 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
 
       {running && s.moved && !creep && (
         <div className="notice" style={{ marginBottom: 10 }}>
-          Your last five shots no longer fit the zero. Check the camera case is tight on the muzzle, then press Finish and start again.
+          Your last five shots no longer fit the zero. Check the camera case is tight on the muzzle, then press Start again and recalibrate.
         </div>
       )}
       {creep && (
         <div className="notice error" style={{ marginBottom: 10 }}>
           <strong>Check the camera case.</strong> Your shots crept steadily {creep}, which usually means it is tipping on the muzzle.
-          {running ? ' Tighten or shim it, check the sheet has not slipped, then press Finish and start again, centring the view first.'
+          {running ? ' Tighten or shim it, check the sheet has not slipped, then press Start again, and centre the view before you shoot.'
             : ' Tighten or shim it and check the sheet has not slipped before the next string. Do not trust the hits or the group below.'}
         </div>
       )}

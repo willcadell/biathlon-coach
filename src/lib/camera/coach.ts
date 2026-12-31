@@ -270,3 +270,11 @@ export function followUp(shots: SensorShot[], previous: SensorSession): { title:
     text: `${was.measure.label[0].toUpperCase()}${was.measure.label.slice(1)}: ${say(was.measure.value)} last time, ${say(now)} now. ${real ? (change > 0 ? 'Better.' : 'Worse today.') : 'About the same.'}`,
   }
 }
+
+/** A clean: the last five shots all hit, one on each disc in turn, Alpha to Echo or Echo to Alpha. */
+export function cleaned(shots: { hit: boolean; target: number }[]): boolean {
+  const five = shots.slice(-5)
+  if (five.length < 5 || five.some((s) => !s.hit)) return false
+  const step = five[1].target - five[0].target
+  return Math.abs(step) === 1 && five.every((s, i) => s.target === five[0].target + step * i)
+}

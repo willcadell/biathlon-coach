@@ -10,7 +10,7 @@ import {
   nearestTarget, scoreShot, judgeSupport, legStats, simplify, type Pull, type SavedCalibration, type TrackRow,
 } from '../src/lib/sensor/index.ts'
 import { CameraSession, REPORT_DELAY_MS } from '../src/lib/camera/session.ts'
-import { facts, focusOf, followUp, shotCue, strengths } from '../src/lib/camera/coach.ts'
+import { cleaned, facts, focusOf, followUp, shotCue, strengths } from '../src/lib/camera/coach.ts'
 import { scoredSessions } from '../src/lib/sensorStats.ts'
 import { openLink } from '../src/lib/camera/link.ts'
 import { spokenShot, toneFor } from '../src/lib/camera/sound.ts'
@@ -358,6 +358,10 @@ function record(seq: number, p1: [number, number], p2: [number, number], opts: {
   const failed = c.note
   c.receive('m,1\n', 960)
   ok('view: centring says whether it found the sheet', failed.startsWith('Could not centre') && c.note === 'View centred on the sheet.')
+  c.receive('c,2,0,1\nm,0\n', 970)
+  const waiting = c.guide !== null
+  c.receive('m,1\n', 980)
+  ok('view: centring during a calibration ends it, so zeroing can be asked for again', waiting && c.guide === null && c.note.includes('Quick zero'))
   c.log.length = 0
   c.receive('z,0,0,,0\nt,1,0,0,3,6\n', 1000)
   ok('view: everything else is logged with its time', c.log.length === 2 && c.log[1] === '1000 t,1,0,0,3,6')
@@ -408,10 +412,19 @@ function record(seq: number, p1: [number, number], p2: [number, number], opts: {
 {
   const f = { n: 3, hit: false, dx: -60, dy: -50, dist: 78, hold: 10, jump: 5, jumpWay: 'right', follow: 8, onTarget: 900, selfZeroed: true }
   const set = { settling: false, needed: 10 }, zeroing = { settling: true, needed: 10 }
-  ok('sound: a miss says which way', spokenShot(f, 'prone', set) === 'Miss, low left', spokenShot(f, 'prone', set))
-  ok('sound: a hit with a jump says both, result first', spokenShot({ ...f, hit: true, jump: 40 }, 'prone', set) === 'Hit, jumped right')
-  ok('sound: while zeroing it counts, and claims no result', spokenShot(f, 'standing', zeroing) === '3 of 10')
+  const miss = spokenShot(f, 'prone', set), hit = spokenShot({ ...f, hit: true, jump: 40 }, 'prone', set), clean = spokenShot({ ...f, hit: true }, 'prone', set)
+  ok('sound: a miss is said, with the way it went, and no bell', !miss.ding && miss.words === 'Miss, low left', JSON.stringify(miss))
+  ok('sound: a hit rings the bell instead of saying so, with anything to fix after', clean.ding && clean.words === '' && hit.ding && hit.words === 'jumped right', JSON.stringify([clean, hit]))
+  const early = spokenShot({ ...f, hit: true }, 'standing', zeroing)
+  ok('sound: while zeroing it counts, and claims no result', !early.ding && early.words === '3 of 10')
   ok('sound: the tone rises towards the middle and is silent far out', toneFor(0, 22)! > toneFor(21, 22)! && toneFor(23, 22)! < toneFor(21, 22)! && toneFor(23, 22)! > toneFor(60, 22)! && toneFor(70, 22) === null)
+}
+
+// --- A clean, which gets the confetti
+{
+  const run = (targets: number[], missed = -1) => targets.map((target, i) => ({ target, hit: i !== missed }))
+  ok('clean: Alpha to Echo and Echo to Alpha, all hit', cleaned(run([0, 1, 2, 3, 4])) && cleaned(run([4, 3, 2, 1, 0])) && cleaned(run([2, 0, 1, 2, 3, 4])))
+  ok('clean: not with a miss, out of order, a disc twice, or fewer than five', !cleaned(run([0, 1, 2, 3, 4], 2)) && !cleaned(run([0, 2, 1, 3, 4])) && !cleaned(run([0, 1, 2, 2, 3])) && !cleaned(run([0, 1, 2, 3])))
 }
 
 // --- Coaching from camera shots

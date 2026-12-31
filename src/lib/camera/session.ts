@@ -216,7 +216,10 @@ export class CameraSession {
         return
       }
       case 'm':
-        this.note = f[1] === '1' ? 'View centred on the sheet.' : 'Could not centre: the camera did not find the sheet. Check the aim and the light.'
+        // Centring takes Charlie as where the sights point, so the camera drops any calibration it was waiting for.
+        this.note = f[1] !== '1' ? 'Could not centre: the camera did not find the sheet. Check the aim and the light.'
+          : this.guide ? 'View centred on the sheet. Now just shoot, or tap Quick zero first.' : 'View centred on the sheet.'
+        if (f[1] === '1') this.guide = null
         return
       case 'w':
         if (!numbers(3)) return
