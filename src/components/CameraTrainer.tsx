@@ -373,7 +373,7 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
 
       {running && linkedBy === 'usb' && (
         <>
-          <button className="link" aria-expanded={viewing} onClick={() => setViewing(!viewing)}>{viewing ? 'Hide the camera view' : 'Show what the camera sees'}</button>
+          <button className="link cam-link" aria-expanded={viewing} onClick={() => setViewing(!viewing)}>{viewing ? 'Hide the camera view' : 'Show what the camera sees'}</button>
           {viewing && (
             <>
               <CameraView frame={s.view} position={s.position} shift={s.settling ? null : s.offset} stale={!!s.view && now() - s.view.t > 5000} brightness={s.brightness} />
@@ -389,7 +389,7 @@ export function CameraSessionView({ kinds, position: initialPosition, history, o
         </>
       )}
 
-      {(running || phase === 'review') && s.log.length > 0 && <button className="link" onClick={saveLog}>Download the trainer's log</button>}
+      {(running || phase === 'review') && s.log.length > 0 && <button className="link cam-link cam-log" onClick={saveLog}>Download the trainer's log</button>}
       {(running || phase === 'review') && s.note && <p className="meta" style={{ marginTop: 6 }}>{s.note}</p>}
 
       {(running || phase === 'review') && shots.length > 0 && placed && (

@@ -910,6 +910,10 @@ button.season-ribbon__phase { cursor: pointer; }
   :root:not([data-theme='light']) .race-session button.link:not(.danger) { color: var(--series-2); }
 }
 
+/* The trainer's links each get a line; the log, only wanted when something is wrong, stays quiet. */
+button.link.cam-link { display: block; margin: 10px 0 0; text-align: left; }
+.dryfire-violet button.link.cam-log { margin-top: 20px; font-size: 12px; color: var(--text-muted); }
+
 .cam-view { margin: 8px 0; }
 .cam-view.sideways svg { max-width: 360px; margin: 0 auto; }
 .cam-view svg { display: block; width: 100%; height: auto; border-radius: 10px; background: #000; }
