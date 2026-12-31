@@ -5,10 +5,15 @@ import {
 } from '../lib/dryfireTimer'
 
 /** A big stopwatch for a dry-fire session. It sticks to the top of the screen, so it stays in view
- *  while the athlete scrolls to notes or the sensor trainer. The minutes it times flow into the
+ *  while the athlete scrolls to notes. With a trainer open it shrinks to a small one floating in the
+ *  corner (`compact`), leaving the screen to the targets. The minutes it times flow into the
  *  session's Minutes field as it runs, as changes on top of whatever the field holds, so the
  *  athlete can still edit the field freely. */
-export function DryfireTimer({ workoutId, onMinutesChange }: { workoutId: string; onMinutesChange: (delta: number) => void }) {
+export function DryfireTimer({ workoutId, onMinutesChange, compact = false }: {
+  workoutId: string
+  onMinutesChange: (delta: number) => void
+  compact?: boolean
+}) {
   const [timer, setTimer] = useState<TimerState>(() => loadTimer(workoutId))
   const [now, setNow] = useState(() => Date.now())
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null)
@@ -74,6 +79,18 @@ export function DryfireTimer({ workoutId, onMinutesChange }: { workoutId: string
     if (logged.current > 0) onMinutesChange(-logged.current)
     logged.current = 0
     apply(IDLE_TIMER)
+  }
+
+  if (compact) {
+    return (
+      <div className={`dryfire-timer compact${running ? ' running' : ''}`} role="timer" aria-label="Dry-fire timer">
+        <div className="dryfire-timer-digits" aria-live="off">{formatClock(ms)}</div>
+        <button type="button" className="dryfire-timer-btn"
+          onClick={() => apply(running ? pauseTimer(timer, Date.now()) : startTimer(timer, Date.now()))}>
+          {running ? 'Pause' : started ? 'Resume' : 'Start'}
+        </button>
+      </div>
+    )
   }
 
   return (

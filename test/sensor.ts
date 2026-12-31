@@ -9,6 +9,12 @@ import {
   CALIBRATION_PULLS, MODEL_DEFAULT, holdBefore, aimSpeed, currentModel, deriveCentres, groupPulls, needsExtraPull, observeBout, qualityOf, refineModel, solveCalibration,
   nearestTarget, scoreShot, judgeSupport, legStats, simplify, type Pull, type SavedCalibration, type TrackRow,
 } from '../src/lib/sensor/index.ts'
+import { CameraSession, REPORT_DELAY_MS } from '../src/lib/camera/session.ts'
+import { facts, focusOf, followUp, shotCue, strengths } from '../src/lib/camera/coach.ts'
+import { scoredSessions } from '../src/lib/sensorStats.ts'
+import { openLink } from '../src/lib/camera/link.ts'
+import { spokenShot, toneFor } from '../src/lib/camera/sound.ts'
+import { LAYOUT, parseFrame, quarterTurn, sheetToPicture } from '../src/lib/camera/view.ts'
 
 let failures = 0
 const ok = (label: string, cond: boolean, extra = '') => {
@@ -198,6 +204,242 @@ function record(seq: number, p1: [number, number], p2: [number, number], opts: {
   ok('support: a computer without WebUSB (Safari, Firefox) is not', judgeSupport({ ...desktop, hasUsb: false }).reason === 'no-webusb')
   ok('support: a plain-http page on the network is not', judgeSupport({ ...desktop, secure: false }).reason === 'insecure-page')
   ok('support: a narrow window is not', judgeSupport({ ...desktop, width: 700 }).reason === 'narrow-screen')
+}
+
+// --- The camera trainer: the board's text lines become the same shots as the optical sensor's
+{
+  const c = new CameraSession('prone')
+  c.receive('c,0,0,5\n', 0)
+  ok('camera: calibrating asks for Alpha first, five to take', c.guide?.current === 0 && Object.keys(c.guide.total).length === 5 && !c.calibrated)
+  c.receive('c,1,1', 100); c.receive(',5\r\n', 110)
+  ok('camera: a line split in two is read once whole', c.guide?.current === 1 && c.guide.taken[0] === 1 && c.note === 'Got Alpha.')
+  c.receive('@z,12,5,,0\n', 200)
+  ok('camera: a finished calibration, with the USB mark, is read', c.calibrated && c.guide === null && c.note.includes('12 mm'))
+  for (let i = 0; i < 20; i++) c.receive(`a,${250 + i},-30\n`, 1000 + i * 100)
+  ok('camera: 50 m millimetres, y down, become 5 m millimetres, y up', near(c.aim!.x, 26.9) && near(c.aim!.y, 3))
+  c.receive('t,7,260,40,23,15\n', 2900 + REPORT_DELAY_MS)
+  const shot = c.shots()[0]
+  ok('camera: a shot is numbered from 1, placed, and scored against its target', shot.n === 1 && shot.x === 26 && shot.y === -4 && shot.target === 3 && !shot.hit, JSON.stringify([shot.n, shot.x, shot.y, shot.target, shot.hit]))
+  ok('camera: the shot is timed when it was fired, not when it arrived', shot.t === 2900)
+  ok("camera: steadiness is the board's own figure", shot.hold === 2.3)
+  c.receive('t,7,260,40,23,15\n', 9000)
+  ok('camera: a shot sent again after a reconnect is not counted twice', c.marks.length === 1)
+  c.receive('a,0,0\n', 4000); c.receive('t,8,5,-5,10,5\n', 4000 + REPORT_DELAY_MS)
+  ok('camera: a dead-centre shot is a hit on Charlie', c.marks[1].hit && c.shots()[1].target === 2 && c.hits === 1)
+  c.receive('w,30,0,41\n', 5000)
+  ok('camera: losing sight of the sheet hides the aim', !c.inView && c.aim === null && c.brightness === 41)
+  c.receive('a,banana\nhello from the board\nc,2,0,1\n', 6000)
+  ok('camera: other text is ignored, and a quick zero asks for Charlie alone', c.guide?.current === 2 && Object.keys(c.guide!.total).length === 1)
+}
+
+// --- Zeroing from the shots: no calibration, the sights' place in the camera's view is found from where shots land
+{
+  // A shooter aiming at discs in turn with a camera that is well out: (offX, offY) mm at 50 m on the board's y-down sheet.
+  let seed = 1
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  const gauss = () => Math.sqrt(-2 * Math.log(random())) * Math.cos(2 * Math.PI * random())
+  const shoot = (discs: number[], sigma: number, offX = 1400, offY = -900, roll = () => 0, position: 'prone' | 'standing' = 'standing') => {
+    const c = new CameraSession(position)
+    c.receive('z,0,0,,0\n', 0)
+    const truth: { x: number; y: number }[] = []
+    discs.forEach((k, i) => {
+      const x = (k - 2) * 250 + sigma * gauss(), y = sigma * gauss()           // where the sights really were, 50 m mm
+      const turn = roll()                                                      // degrees; the shift turns with the camera
+      const r = (turn * Math.PI) / 180
+      truth.push({ x: x / 10, y: -y / 10 })
+      c.receive(`t,${i + 1},${Math.round(x + offX * Math.cos(r) - offY * Math.sin(r))},${Math.round(y + offX * Math.sin(r) + offY * Math.cos(r))},30,60,${Math.round(turn * 10)}\n`, 3000 * (i + 1))
+    })
+    // How far out the zero is, mm at 50 m: the typical gap between where shots are put and where they really were.
+    const out = c.marks.map((m, i) => Math.hypot(m.x - truth[i].x, m.y - truth[i].y) * 10).sort((p, q) => p - q)[Math.floor(discs.length / 2)]
+    return { c, out, truth }
+  }
+  const AE = [0, 1, 2, 3, 4], EA = [4, 3, 2, 1, 0]
+  const exact = shoot(AE, 0)
+  ok('zero: 1.4 m right and 0.9 m high is found from five shots', exact.out < 1 && !exact.c.zeroing && exact.c.hits === 5, String(exact.out))
+  ok('zero: shooting Echo to Alpha works without setting anything', shoot(EA, 0).out < 1 && shoot(EA, 0).c.marks[0].x > 0)
+  ok('zero: a shot the trainer missed does not move the discs along', shoot([0, 2, 3, 4], 0).out < 1 && shoot([...AE.slice(0, 1), 2, 3, 4, ...AE, ...AE, ...AE], 25).out < 25)
+  ok('zero: a camera turned differently each shot is allowed for', shoot([...AE, ...AE], 0, 1400, -900, () => 4 * gauss()).out < 2)
+  const four = shoot([0, 1, 2, 3], 20)
+  ok('zero: four shots are still zeroing', four.c.zeroing)
+  const nine = shoot([...AE, 0, 1, 2, 3], 40), ten = shoot([...AE, ...AE], 40)
+  ok('zero: standing, it is set at ten shots, not before', nine.c.settling && !ten.c.settling && !shoot(AE, 10, 1400, -900, () => 0, 'prone').c.settling)
+  const long = shoot([...AE, ...AE, ...AE, ...AE], 80)
+  const before = long.c.marks.slice(0, 10).map((m) => `${m.x.toFixed(3)},${m.y.toFixed(3)},${m.hit}`)
+  for (let i = 0; i < 15; i++) long.c.receive(`t,${21 + i},${(i % 5 - 2) * 250 + 1400 + 90},${-900 + i},30,60,0\n`, 100000 + i * 3000)
+  ok('zero: once set, later shots never move or re-score earlier ones', long.c.marks.slice(0, 10).map((m) => `${m.x.toFixed(3)},${m.y.toFixed(3)},${m.hit}`).join() === before.join())
+  ok('zero: steady shooting raises no alarm', !ten.c.moved && !shoot([...AE, ...AE, ...AE, ...AE], 80).c.moved)
+  const bumped = shoot([...AE, ...AE], 20)
+  for (let i = 0; i < 5; i++) bumped.c.receive(`t,${11 + i},${(i - 2) * 250 + 1400 + 200},${-900 + 150},30,60,0\n`, 100000 + i * 3000)
+  ok('zero: a camera that shifts 25 cm is noticed within five shots', bumped.c.moved)
+  ok('zero: every shot is marked as zeroed this way', exact.c.shots().every((s) => s.camera!.selfZeroed))
+  {
+    const c = new CameraSession('prone')
+    c.receive('z,20,5,,0\n', 0); c.receive('t,1,250,0,3,6\n', 1000); c.receive('z,0,0,,0\n', 2000)
+    ok('zero: after a calibration the positions are taken as they are, also after a reconnect', c.absolute && !c.zeroing && c.marks[0].x === 25 && c.shots()[0].camera!.selfZeroed === undefined)
+  }
+  const offRow = shoot([...AE, ...AE], 20, 1400, -900, () => 0, 'prone')
+  ok('zero: a group is never coached as off to one side without a calibration', focusOf(offRow.c.shots(), 'prone')?.fault !== 'alignment' && !strengths(offRow.c.shots(), 'prone').some((s) => s.includes('centred')))
+  const stats = [{ id: 'a', workoutId: 'w', startedAt: '2026-12-01T10:00:00Z', position: 'standing' as const, minutes: 5, shots: exact.c.shots() }]
+  ok('zero: sessions zeroed this way stay out of hit rates', scoredSessions(stats).length === 0)
+
+  // How good is it? The typical error of the zero over many simulated strings, mm at 50 m.
+  const table: string[] = []
+  const worst: Record<string, number> = {}
+  for (const [name, sigma] of [['prone (20 mm scatter)', 20], ['standing (80 mm)', 80], ['rough standing (120 mm)', 120]] as const) {
+    for (const count of [5, 10]) {
+      seed = 7
+      const errors = Array.from({ length: 200 }, (_, run) => shoot(Array.from({ length: count }, (_, i) => (run % 2 ? EA : AE)[i % 5]), sigma, 1400 - run * 13, -900 + run * 9).out).sort((p, q) => p - q)
+      table.push(`      ${name}, ${count} shots: typical ${Math.round(errors[100])} mm, 1 in 10 worse than ${Math.round(errors[180])} mm`)
+      worst[`${sigma}/${count}`] = errors[180]
+    }
+  }
+  console.log(table.join('\n'))
+  ok('zero: prone it is good to 25 mm from five shots, nine times in ten', worst['20/5'] < 25, String(worst['20/5']))
+  ok('zero: standing needs more shots: within 100 mm from five and 70 mm from ten, nine times in ten', worst['80/5'] < 100 && worst['80/10'] < 70, JSON.stringify(worst))
+  // The warning that the camera has shifted: how often it cries wolf over twenty steady shots, and how often it sees 25 cm.
+  seed = 11
+  const alarm = (position: 'prone' | 'standing', sigma: number, shift: number) => Array.from({ length: 200 }, () => {
+    const s = shoot([...AE, ...AE, ...AE], sigma, 1400, -900, () => 0, position)
+    for (let i = 0; i < 5; i++) s.c.receive(`t,${16 + i},${Math.round((i - 2) * 250 + sigma * gauss() + 1400 + shift)},${Math.round(sigma * gauss() - 900)},30,60,0\n`, 100000 + i * 3000)
+    return s.c.moved
+  }).filter(Boolean).length / 2
+  const rates = { proneFalse: alarm('prone', 20, 0), proneSeen: alarm('prone', 20, 250), standingFalse: alarm('standing', 80, 0), standingSeen: alarm('standing', 80, 250) }
+  console.log('      camera-moved warning, % of sessions:', JSON.stringify(rates))
+  ok('zero: the moved warning rarely cries wolf and usually sees a real shift', rates.proneFalse < 5 && rates.standingFalse < 10 && rates.proneSeen > 90 && rates.standingSeen > 70, JSON.stringify(rates))
+
+  // A case tipping on the muzzle: a string that really happened, 29 December, as the board sent it.
+  const tipped = [[-522, -82], [-297, -70], [16, -141], [183, -148], [423, -265], [-479, -367], [-355, -531], [270, -715], [354, -1109], [598, -1627]]
+  const creptAt = (position: 'prone' | 'standing') => {
+    const c = new CameraSession(position)
+    c.receive('z,0,0,,0\n', 0)
+    for (let i = 0; i < tipped.length; i++) {
+      c.receive(`t,${20 + i},${tipped[i][0]},${tipped[i][1]},30,200,-945\n`, 5000 * (i + 1))
+      if (c.creep) return `${c.creep} at ${i + 1}`
+    }
+    return 'never'
+  }
+  ok('creep: the string that happened is called, high, by the seventh shot', /^high at [67]$/.test(creptAt('prone')) && /^high at [67]$/.test(creptAt('standing')), `${creptAt('prone')}, ${creptAt('standing')}`)
+  seed = 23
+  const creeping = (position: 'prone' | 'standing', sigma: number, dx: number, dy: number, count: number) => Array.from({ length: 200 }, () => {
+    const s = shoot(Array.from({ length: count }, () => 0).map((_, i) => AE[i % 5]), sigma, 1400, -900, () => 0, position)
+    if (!dx && !dy) return s.c.creep
+    const c = new CameraSession(position)
+    c.receive('z,0,0,,0\n', 0)
+    for (let i = 0; i < count; i++) c.receive(`t,${i + 1},${Math.round((AE[i % 5] - 2) * 250 + sigma * gauss() + 1400 + dx * i)},${Math.round(sigma * gauss() - 900 + dy * i)},30,60,0\n`, 3000 * (i + 1))
+    return c.creep
+  })
+  const share = (v: (string | null)[], want: string | null) => v.filter((x) => (want ? x === want : x !== null)).length / 2
+  const creepRates = {
+    proneFalse: share(creeping('prone', 20, 0, 0, 30), null), standingFalse: share(creeping('standing', 80, 0, 0, 30), null),
+    proneDown: share(creeping('prone', 20, 0, 40, 15), 'low'), standingUp: share(creeping('standing', 80, 0, -80, 15), 'high'),
+  }
+  console.log('      camera-creeping warning, % of sessions:', JSON.stringify(creepRates))
+  ok('creep: steady shooting is rarely called, and a case tipping either way mostly is', creepRates.proneFalse < 3 && creepRates.standingFalse < 5 && creepRates.proneDown > 95 && creepRates.standingUp > 85, JSON.stringify(creepRates))
+}
+
+// --- What the camera sees: its picture and the dots in it
+{
+  // The sheet seen turned 90 degrees, at 0.11 pixels to the millimetre, its middle at (160, 120).
+  const seen = LAYOUT.map((p) => ({ x: 160 - p.y * 0.11, y: 120 + p.x * 0.11 }))
+  const line = `v,1700,1100,1,${seen.map((p) => `${Math.round(p.x * 10)},${Math.round(p.y * 10)}`).join(',')};/9j/abc=`
+  const c = new CameraSession('prone')
+  c.receive(`@${line}\n`, 500)
+  ok('view: a picture line is read, and kept out of the log', c.view?.found === true && c.view.dots.length === 5 && c.view.sights?.x === 170 && c.log.length === 0)
+  const fit = sheetToPicture(c.view!.dots)!
+  const charlie = fit.at({ x: 0, y: 0 }), echo = fit.at({ x: 46.6, y: 0 })
+  ok('view: the discs are placed from the dots, however the camera is turned', Math.abs(charlie.x - 160) < 0.2 && Math.abs(charlie.y - 120) < 0.2 && Math.abs(echo.x - 160) < 0.2 && Math.abs(echo.y - 125.1) < 0.2, JSON.stringify([charlie, echo]))
+  // Dots exactly as the board reported them on the rifle, 2026-12-29.
+  const real = [[243.3, 88.8], [243, 107], [242, 161.9], [199.9, 88.3], [198.7, 161.7]].map(([x, y]) => ({ x, y }))
+  ok('view: the sheet seen sideways is turned back a quarter', quarterTurn(real) === 1 && quarterTurn(c.view!.dots) === 1 && quarterTurn(LAYOUT) === 0 && quarterTurn(LAYOUT.map((p) => ({ x: p.y, y: -p.x }))) === 3)
+  c.receive('@v,-1,-1,0,50,60;/9j/abc=\n', 900)
+  ok('view: without all five the spots are still shown', c.view?.found === false && c.view.dots.length === 1 && c.view.sights === null)
+  ok('view: a broken line is left alone', parseFrame('v,1,2', 0) === null && parseFrame('v,1,2,1;<script>', 0) === null)
+  c.receive('m,0\n', 950)
+  const failed = c.note
+  c.receive('m,1\n', 960)
+  ok('view: centring says whether it found the sheet', failed.startsWith('Could not centre') && c.note === 'View centred on the sheet.')
+  c.log.length = 0
+  c.receive('z,0,0,,0\nt,1,0,0,3,6\n', 1000)
+  ok('view: everything else is logged with its time', c.log.length === 2 && c.log[1] === '1000 t,1,0,0,3,6')
+}
+
+// --- The cable recovers by itself: from a hiccup, from silence, and from the board going away and coming back
+{
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+  const enc = new TextEncoder()
+  const made: { say: (s: string) => void; fail: () => void; written: string; opened: number; closed: number; gone: boolean }[] = []
+  const fakePort = () => {
+    let feed: ReadableStreamDefaultController<Uint8Array> | null = null
+    const state = { say: (s: string) => feed?.enqueue(enc.encode(s)), fail: () => { const f = feed; fresh(); f?.error(new Error('overrun')) }, written: '', opened: 0, closed: 0, gone: false }
+    let readable: ReadableStream<Uint8Array> | null = null
+    const fresh = () => { readable = new ReadableStream<Uint8Array>({ start: (c) => { feed = c } }) }
+    made.push(state)
+    return {
+      get readable() { return readable },
+      writable: new WritableStream<Uint8Array>({ write: (b) => { state.written += new TextDecoder().decode(b) } }),
+      open: async () => { if (state.gone) throw new Error('gone'); state.opened++; fresh() },
+      close: async () => { state.closed++ },
+      setSignals: async () => {},
+    }
+  }
+  const first = fakePort()
+  let ports = [first]
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serial: { requestPort: async () => first, getPorts: async () => ports } } })
+  let heard = ''
+  const states: string[] = []
+  const link = openLink('usb', { text: (s) => { heard += s }, state: (s) => { states.push(s) } }, 300)
+  await link.connect()
+  made[0].say('a,1,1\n'); await wait(30)
+  made[0].fail(); await wait(80); made[0].say('a,2,2\n'); await wait(30)
+  ok('usb: a hiccup on the cable does not stop it listening', heard.includes('a,2,2') && !states.includes('lost'))
+  made[0].gone = true; ports = []; await wait(500)
+  ok('usb: silence is noticed and reported', states.at(-1) === 'lost', states.join())
+  const second = fakePort()
+  ports = [second]
+  await wait(500)
+  made[1].say('a,3,3\n'); await wait(40)
+  ok('usb: the board coming back is picked up without a click', states.at(-1) === 'connected' && heard.includes('a,3,3'), states.join())
+  ok('usb: and asked to resend, never to start over', made[1].written.startsWith('g') && !made[1].written.includes('n'))
+  await link.close()
+  ok('usb: closing stops it trying', states.at(-1) === 'closed')
+}
+
+// --- What is said and heard: for an athlete whose eyes are on the sights
+{
+  const f = { n: 3, hit: false, dx: -60, dy: -50, dist: 78, hold: 10, jump: 5, jumpWay: 'right', follow: 8, onTarget: 900, selfZeroed: true }
+  const set = { settling: false, needed: 10 }, zeroing = { settling: true, needed: 10 }
+  ok('sound: a miss says which way', spokenShot(f, 'prone', set) === 'Miss, low left', spokenShot(f, 'prone', set))
+  ok('sound: a hit with a jump says both, result first', spokenShot({ ...f, hit: true, jump: 40 }, 'prone', set) === 'Hit, jumped right')
+  ok('sound: while zeroing it counts, and claims no result', spokenShot(f, 'standing', zeroing) === '3 of 10')
+  ok('sound: the tone rises towards the middle and is silent far out', toneFor(0, 22)! > toneFor(21, 22)! && toneFor(23, 22)! < toneFor(21, 22)! && toneFor(23, 22)! > toneFor(60, 22)! && toneFor(70, 22) === null)
+}
+
+// --- Coaching from camera shots
+{
+  // Five prone shots on Charlie. path(dx, jump): the aim sits dx mm (at 50 m) right of centre, then jumps as it breaks.
+  const shoot = (dx: number, jump: number, hold = 6, follow = 8, first = 1) => {
+    const c = new CameraSession('prone')
+    c.receive('z,5,5,,0\n', 0)
+    for (let k = 0; k < 5; k++) {
+      const n = first + k, x = dx + (k % 2)
+      const path: string[] = []
+      for (let ms = -990; ms <= 495; ms += 33) path.push(`${ms},${ms < -20 ? x : x + jump},0`)
+      c.receive(`t,${n},${x + jump},0,${hold},${follow}\np,${n},${path.join(';')}\n`, 2000 + k * 5000)
+    }
+    return c.shots()
+  }
+  const clean = shoot(0, 0)
+  ok('coach: the path is kept and measured', clean[0].camera!.trace.length > 40 && clean[0].camera!.jump! < 0.1 && clean[0].camera!.onTarget! >= 900, JSON.stringify([clean[0].camera!.jump, clean[0].camera!.onTarget]))
+  ok('coach: clean shots get no focus, and are told what is going well', focusOf(clean, 'prone') === null && strengths(clean, 'prone').length === 2 && shotCue(facts(clean[0]), 'prone').tone === 'good')
+  const jerked = shoot(0, 30)
+  ok('coach: a jump at the trigger is named, with its direction', shotCue(facts(jerked[0]), 'prone').title === 'Moved right as the trigger broke', shotCue(facts(jerked[0]), 'prone').title)
+  ok('coach: and becomes the thing to work on', focusOf(jerked, 'prone')?.fault === 'release' && focusOf(jerked, 'prone')?.drillId === 'plateau-trigger')
+  const off = shoot(35, 0)
+  ok('coach: calm shots all off to one side point at alignment, not the trigger or the sights', focusOf(off, 'prone')?.fault === 'alignment' && focusOf(off, 'prone')!.meaning.includes('not the sight setting'))
+  ok('coach: a moving hold is named', focusOf(shoot(0, 0, 40), 'prone')?.fault === 'hold')
+  ok('coach: four shots are too few for a pattern', focusOf(jerked.slice(0, 4), 'prone') === null)
+  const last = { id: 'a', workoutId: 'w', startedAt: '2026-12-01T10:00:00Z', position: 'prone' as const, minutes: 5, shots: jerked }
+  ok('coach: the next session says whether it moved', followUp(clean, last)?.better === true && followUp(jerked, last)?.better === null)
 }
 
 console.log(failures === 0 ? '\nAll sensor checks passed.' : `\n${failures} sensor check(s) failed.`)

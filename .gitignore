@@ -12,3 +12,6 @@ ml/.venv
 ml/data
 ml/runs
 public/ort
+
+# Xcode per-user files
+xcuserdata/

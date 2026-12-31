@@ -24,7 +24,8 @@ import { MiniTargets } from './MiniTargets'
 import { Confetti, fireSmallConfetti, type ConfettiKind } from './Confetti'
 import { TrainingWeekLine } from './TrainingWeek'
 import { BoutTagPicker, CheckinCard } from './SessionFeel'
-import { SensorTrainerCard } from './SensorTrainer'
+import type { SensorResult } from './SensorTrainer'
+import { CameraTrainerCard } from './CameraTrainer'
 import { DryfireTimer } from './DryfireTimer'
 import { SensorSessionCard } from './SensorSessionCard'
 import { NationalTestCard, NationalTestView } from './NationalTestView'
@@ -959,7 +960,7 @@ interface Props {
   shootingDirection?: ShootingDirection
   /** Opens "Your week" in Analysis, from the line under the title. */
   onOpenWeek?: () => void
-  /** Every saved sensor session; this workout's are shown under the sensor trainer. */
+  /** Every saved sensor session; this workout's are shown under the camera trainer. */
   sensorSessions?: SensorSession[]
   /** Every saved National Team test; a range workout may hold one, shot with the guided view. */
   nationalTests?: NationalTest[]
@@ -1004,6 +1005,7 @@ export function WorkoutView(props: Props) {
 }
 
 function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entries, onStart, onFinish, onCancel, onWorkoutChanged, onDataChanged, history, sensorSessions = [], nationalTests = [], onNationalTestChanged, onStartNationalTest, onDeleteNationalTest, templates = [], onSaveTemplate, onDeleteTemplate, pendingTargets = [], onMarkPending, onDeletePending }: Props) {
+  const [trainerOpen, setTrainerOpen] = useState(false)      // the dry-fire timer makes way for the targets
   const [testError, setTestError] = useState('')
   // The workout for which "Start a new workout" was chosen, so the choice is per session.
   const [choseNewFor, setChoseNewFor] = useState<string | null>(null)
@@ -1144,6 +1146,19 @@ function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entr
   }
 
   if (workout.workoutType === 'dryfire') {
+    // The camera trainer's sessions; earlier ones from the optical sensor are kept and shown the same way.
+    // The optical sensor trainer (SensorTrainer.tsx) is no longer offered on screen.
+    const keepSensorSession = (r: SensorResult) => {
+      onWorkoutChanged({
+        ...workout,
+        dryfireMinutes: (workout.dryfireMinutes || 0) + r.minutes,
+        notes: workout.notes ? `${workout.notes}\n${r.line}` : r.line,
+      })
+      // Keep the session itself, with its shots and routes, so History and Analysis can read it later.
+      void putSensorSession({ id: uuid(), workoutId: workout.id, ...r.session })
+        .then(onDataChanged)
+        .catch((e) => console.error('Could not save the sensor session', e))
+    }
     return (
       <>
         <SessionTitle Icon={DryfireIcon} colour="var(--dryfire)">{workout.name || 'Dry-fire session'}</SessionTitle>
@@ -1151,6 +1166,7 @@ function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entr
 
         <DryfireTimer
           workoutId={workout.id}
+          compact={trainerOpen}
           onMinutesChange={(d) => onWorkoutChanged({ ...workout, dryfireMinutes: Math.max(0, (workout.dryfireMinutes || 0) + d) })}
         />
 
@@ -1172,20 +1188,7 @@ function WorkoutScreens({ settings, shootingDirection, onOpenWeek, workout, entr
           />
         </label>
 
-        <SensorTrainerCard
-          position="prone"
-          onFinish={(r) => {
-            onWorkoutChanged({
-              ...workout,
-              dryfireMinutes: (workout.dryfireMinutes || 0) + r.minutes,
-              notes: workout.notes ? `${workout.notes}\n${r.line}` : r.line,
-            })
-            // Keep the session itself, with its shots and routes, so History and Analysis can read it later.
-            void putSensorSession({ id: uuid(), workoutId: workout.id, ...r.session })
-              .then(onDataChanged)
-              .catch((e) => console.error('Could not save the sensor session', e))
-          }}
-        />
+        <CameraTrainerCard position="prone" history={sensorSessions} onFinish={keepSensorSession} onOpenChange={setTrainerOpen} />
         {sensorSessions.filter((s) => s.workoutId === workout.id).map((s) => (
           <SensorSessionCard
             key={s.id} session={s}

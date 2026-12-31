@@ -1,0 +1,81 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000001 /* 545 Coach.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Coach545.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000002 /* dist */ = {isa = PBXFileReference; lastKnownFileType = folder; name = dist; path = ../dist; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000003 /* dist in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002; };
+		A10000000000000000000004 /* Coach545 */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Coach545; sourceTree = "<group>"; };
+		A10000000000000000000005 /* Products */ = {isa = PBXGroup; children = (A10000000000000000000001, ); name = Products; sourceTree = "<group>"; };
+		A10000000000000000000006 = {isa = PBXGroup; children = (A10000000000000000000004, A10000000000000000000002, A10000000000000000000005, ); sourceTree = "<group>"; };
+		A10000000000000000000007 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000008 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000009 /* Coach545 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000000C;
+			buildPhases = (A10000000000000000000007, A10000000000000000000008, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (A10000000000000000000004, );
+			name = Coach545;
+			productName = Coach545;
+			productReference = A10000000000000000000001;
+			productType = "com.apple.product-type.application";
+		};
+		A1000000000000000000000A /* Project */ = {
+			isa = PBXProject;
+			attributes = {LastUpgradeCheck = 2700; };
+			buildConfigurationList = A1000000000000000000000B;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = A10000000000000000000006;
+			productRefGroup = A10000000000000000000005;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000009, );
+		};
+		A1000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000D, A1000000000000000000000E, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1000000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000F, A10000000000000000000010, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1000000000000000000000D /* Debug */ = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.4; SWIFT_VERSION = 5.0; SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; ONLY_ACTIVE_ARCH = YES; CLANG_ENABLE_MODULES = YES; }; };
+		A1000000000000000000000E /* Release */ = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 17.4; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+		A1000000000000000000000F /* Debug */ = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			MARKETING_VERSION = 0.1;
+			GENERATE_INFOPLIST_FILE = YES;
+			INFOPLIST_KEY_CFBundleDisplayName = "545 Coach";
+			INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "545 Coach connects to the camera trainer on your rifle.";
+			INFOPLIST_KEY_NSCameraUsageDescription = "545 Coach photographs your targets to score them.";
+			INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "545 Coach reads the target photo you choose.";
+			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			PRODUCT_BUNDLE_IDENTIFIER = coach.545.app;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			TARGETED_DEVICE_FAMILY = 1;
+		}; };
+		A10000000000000000000010 /* Release */ = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			MARKETING_VERSION = 0.1;
+			GENERATE_INFOPLIST_FILE = YES;
+			INFOPLIST_KEY_CFBundleDisplayName = "545 Coach";
+			INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "545 Coach connects to the camera trainer on your rifle.";
+			INFOPLIST_KEY_NSCameraUsageDescription = "545 Coach photographs your targets to score them.";
+			INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "545 Coach reads the target photo you choose.";
+			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+			PRODUCT_BUNDLE_IDENTIFIER = coach.545.app;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			TARGETED_DEVICE_FAMILY = 1;
+		}; };
+	};
+	rootObject = A1000000000000000000000A;
+}

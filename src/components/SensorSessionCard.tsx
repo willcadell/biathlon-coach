@@ -4,6 +4,7 @@ import { legsOf, rowsFromLegs, sensorBouts, sensorLine } from '../lib/sensorStat
 import type { SensorSession, SensorShot } from '../lib/types'
 import { DryfireIcon } from './icons'
 import { SensorReplay } from './SensorReplay'
+import { CameraReview } from './CameraCoach'
 import { RouteLegend, SensorRoute } from './SensorRoute'
 import type { ShotMark } from './SensorTargets'
 
@@ -21,6 +22,7 @@ export function SensorSessionCard({ session, onDelete }: { session: SensorSessio
   const bouts = useMemo(() => sensorBouts(session.shots), [session.shots])
   const [bout, setBout] = useState(0)
   const [replay, setReplay] = useState(false)
+  const camera = session.shots.some((s) => s.camera)
   const shown = bouts[Math.min(bout, bouts.length - 1)]
   const legs = useMemo(() => legsOf(shown?.shots ?? []), [shown])
   const marks = useMemo(() => marksOf(shown?.shots ?? []), [shown])
@@ -34,10 +36,12 @@ export function SensorSessionCard({ session, onDelete }: { session: SensorSessio
       <div className="sensor-head">
         <DryfireIcon size={26} />
         <div>
-          <h3 style={{ margin: 0 }}>Sensor session</h3>
+          <h3 style={{ margin: 0 }}>{camera ? 'Camera session' : 'Sensor session'}</h3>
           <p className="meta" style={{ margin: 0 }}>{sensorLine(session)} · {session.minutes} min</p>
         </div>
       </div>
+
+      {camera && <CameraReview shots={session.shots} position={session.position} />}
 
       <div className="sensor-route-head" style={{ marginTop: 10 }}>
         <h3>Route to each shot</h3>

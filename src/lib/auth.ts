@@ -22,11 +22,33 @@ export function onAuthChange(cb: (session: Session | null, endedUnexpectedly: bo
   return () => sub.subscription.unsubscribe()
 }
 
-export function signInWithGoogle() {
+export function signInWithGoogle(): Promise<{ error: Error | null }> {
+  const native = window.webkit?.messageHandlers?.auth
+  if (native) return signInFromApp(native)
   return supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin },
   })
+}
+
+/** In the iPhone app, Google refuses to sign in inside the web view: the app opens Apple's sign-in sheet and hands
+ *  back the address it was sent to, which carries the session. */
+async function signInFromApp(native: { postMessage(message: unknown): Promise<unknown> }): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: 'coach545://auth', skipBrowserRedirect: true },
+  })
+  if (error) return { error }
+  try {
+    const back = new URL(String(await native.postMessage(data.url)))
+    const values = new URLSearchParams(back.hash.slice(1) || back.search)
+    const access_token = values.get('access_token'), refresh_token = values.get('refresh_token'), code = values.get('code')
+    if (access_token && refresh_token) return { error: (await supabase.auth.setSession({ access_token, refresh_token })).error }
+    if (code) return { error: (await supabase.auth.exchangeCodeForSession(code)).error }
+    return { error: new Error(values.get('error_description') ?? 'Google did not sign you in.') }
+  } catch (e) {
+    return { error: e instanceof Error ? e : new Error(String(e)) }
+  }
 }
 
 /** Signs out of THIS device only. supabase-js signs out everywhere by default,

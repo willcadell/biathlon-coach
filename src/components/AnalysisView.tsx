@@ -12,7 +12,7 @@ import { DISCS_PER_METAL_BOUT, ZONE_COLOR, hitsOf, missCount, targetSeries, targ
 import { analyse } from '../lib/diagnostics'
 import { WINDOW_DAYS, precisionWindow } from '../lib/advice'
 import { analyseMetal, metalWindow } from '../lib/metalAdvice'
-import { sensorAsBouts, sensorSummary } from '../lib/sensorStats'
+import { scoredSessions, sensorAsBouts, sensorSummary } from '../lib/sensorStats'
 import type { Recommendation } from '../lib/training'
 import { TrendChart } from './TrendChart'
 import { HistoryView } from './HistoryView'
@@ -534,8 +534,9 @@ export function AnalysisView({
     readOnly ? undefined : (verdict: DrillVerdict) => feedback.add({ kind: 'drill', ref: drillId, position: null, verdict, detail: null, confidence: null })
 
   // Sensor sessions, read as whole bouts of five so the per-target circles and trends work as they do for metal.
-  const sensorSum = useMemo(() => sensorSummary(sensorSessions), [sensorSessions])
-  const sensorBoutList = useMemo(() => sensorAsBouts(sensorSessions), [sensorSessions])
+  const scored = useMemo(() => scoredSessions(sensorSessions), [sensorSessions])
+  const sensorSum = useMemo(() => sensorSummary(scored), [scored])
+  const sensorBoutList = useMemo(() => sensorAsBouts(scored), [scored])
   const sensorProne = useMemo(() => sensorBoutList.filter((b) => b.position === 'prone').sort((a, b) => b.shotAt.localeCompare(a.shotAt)).slice(0, 10), [sensorBoutList])
   const sensorStanding = useMemo(() => sensorBoutList.filter((b) => b.position === 'standing').sort((a, b) => b.shotAt.localeCompare(a.shotAt)).slice(0, 10), [sensorBoutList])
   const sensorHoldBouts = useMemo(() => sensorBoutList.filter((b) => b.hold !== null), [sensorBoutList])
@@ -944,7 +945,7 @@ export function AnalysisView({
         </CollapsibleSection>
       )}
 
-      {sensorSessions.length > 0 && (
+      {scored.length > 0 && (
         <CollapsibleSection title="Sensor performance" icon={sessionIcon('dryfire')} defaultOpen={false}>
           <div className="stats three">
             <div className="stat dryfire">
@@ -964,7 +965,7 @@ export function AnalysisView({
             </div>
           </div>
           <p className="meta" style={{ marginTop: 8 }}>
-            {sensorSum.sessions} sensor session{sensorSum.sessions === 1 ? '' : 's'} on the optical dry-fire target, hit or miss as on the range.
+            {sensorSum.sessions} sensor session{sensorSum.sessions === 1 ? '' : 's'} on the dry-fire target, hit or miss as on the range.
           </p>
 
           {sensorBoutList.length === 0 ? (

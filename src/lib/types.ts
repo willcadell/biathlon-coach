@@ -277,6 +277,23 @@ export interface SensorShot {
   hold: number | null
   /** The mean aim speed in that second, mm/s. */
   speed: number | null
+  /** Extra measures from the camera trainer, which sees more of each shot than the optical sensor saves. */
+  camera?: CameraShot
+}
+
+/** What the camera trainer records around one shot. Millimetres at 5 m like the shot itself; times in ms from the trigger. */
+export interface CameraShot {
+  /** The most the aim moved away from the shot point in the half second after it. */
+  follow: number
+  /** How far the aim jumped as the trigger broke, if the path around the shot arrived. */
+  jump: number | null
+  /** How long the aim had been on the target before the shot, ms (up to the 1.5 s recorded). */
+  onTarget: number | null
+  /** The path itself: [ms from the trigger, x, y]. Empty if it never arrived. */
+  trace: [number, number, number][]
+  /** The zero came from the shots themselves, not a calibration: positions say how the shots grouped, not where the
+   *  group sits against the sights. */
+  selfZeroed?: boolean
 }
 
 /** A finished sensor session inside a dry-fire workout. */

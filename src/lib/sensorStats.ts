@@ -92,6 +92,9 @@ export interface SensorBout extends MetalBout {
   hold: number | null
 }
 
+/** Sessions whose hits can be counted against others: not ones zeroed from their own shots, which centre every group. */
+export const scoredSessions = (sessions: SensorSession[]): SensorSession[] => sessions.filter((s) => !s.shots.some((x) => x.camera?.selfZeroed))
+
 export function sensorAsBouts(sessions: SensorSession[]): SensorBout[] {
   const out: SensorBout[] = []
   for (const s of sessions) {

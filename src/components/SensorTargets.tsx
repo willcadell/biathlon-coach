@@ -15,13 +15,18 @@ export interface GuideState {
 
 /** The five targets, the aim point, its recent trace, the shots, and (while calibrating) a guide: AIM HERE on the target in turn, a dot per
  *  pull, a tick on a finished target, the others dimmed. SVG in millimetres, in the app's own colours. */
-export function SensorTargets({ position, aim, trace, shots, guide }: {
+export function SensorTargets({ position, aim, trace, shots, guide, rough = false }: {
   position: Position
   aim: Point | null
   trace: Point[]
   shots: ShotMark[]
   guide: GuideState | null
+  /** The zero is still being set: positions may shift, so no shot is shown as a hit or a miss. */
+  rough?: boolean
 }) {
+  // An aim that has left the picture stays at its edge, pointing the way back, rather than vanishing.
+  const off = aim !== null && (Math.abs(aim.x) > 77 || aim.y > 23 || aim.y < -27)
+  const at = aim && { x: Math.max(-76, Math.min(76, aim.x)), y: Math.max(-26, Math.min(22, aim.y)) }
   const disc = DISC_DIAMETER_MM[position] / 2
   const board = TARGET_SPACING_MM * 0.46
   const sy = (y: number) => -y                       // the SVG's y runs down; the target's runs up
@@ -57,14 +62,19 @@ export function SensorTargets({ position, aim, trace, shots, guide }: {
       {line && <polyline points={line} className="st-trace" />}
       {shots.map((s) => (
         <g key={s.n}>
-          <circle cx={s.x} cy={sy(s.y)} r={1.9} className={s.hit ? 'st-shot hit' : 'st-shot miss'} />
+          <circle cx={s.x} cy={sy(s.y)} r={1.9} className={rough ? 'st-shot rough' : s.hit ? 'st-shot hit' : 'st-shot miss'} />
           <text x={s.x} y={sy(s.y) + 0.7} className="st-shotn" textAnchor="middle">{s.n}</text>
         </g>
       ))}
-      {aim && (
+      {aim && !off && (
         <g className="st-aim">
           <circle cx={aim.x} cy={sy(aim.y)} r={1.6} />
           <path d={`M${aim.x - 3},${sy(aim.y)} h6 M${aim.x},${sy(aim.y) - 3} v6`} />
+        </g>
+      )}
+      {aim && at && off && (
+        <g className="st-aim st-off" transform={`translate(${at.x} ${sy(at.y)}) rotate(${(Math.atan2(sy(aim.y) - sy(at.y), aim.x - at.x) * 180) / Math.PI})`}>
+          <path d="M4,0 L-2,-3.4 L-2,3.4 Z" />
         </g>
       )}
     </svg>

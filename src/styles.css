@@ -562,9 +562,49 @@ button.dev-switch { background: var(--critical); border-color: var(--critical); 
 .st-trace { fill: none; stroke: var(--series-1); stroke-width: 0.5; opacity: 0.55; stroke-linejoin: round; }
 .st-shot.hit { fill: var(--good); }
 .st-shot.miss { fill: var(--critical); }
+.st-shot.rough { fill: var(--text-muted); }
 .st-shotn { fill: #fff; font-size: 2.4px; font-weight: 700; }
 .st-aim circle { fill: var(--series-1); }
 .st-aim path { stroke: var(--series-1); stroke-width: 0.5; fill: none; }
+.st-aim.st-off path { fill: var(--series-1); }
+
+/* Camera trainer: one shot close up, the figures, and the thing to work on. */
+.cam-shot { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 12px; align-items: center; background: var(--page); border: 1px solid var(--border); border-left: 4px solid var(--good); border-radius: var(--radius); padding: 10px; margin-bottom: 10px; }
+.cam-shot.watch { border-left-color: var(--dryfire); }
+.cam-shot p { margin: 4px 0 0; }
+@media (max-width: 560px) { .cam-shot { grid-template-columns: minmax(0, 1fr); gap: 6px; } .cam-shot > div:last-child { width: min(100%, 260px); justify-self: center; } }
+.cam-title { font-size: 18px; font-weight: 700; line-height: 1.25; margin: 2px 0; }
+.cam-trace { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--surface-1); border-radius: var(--radius); }
+.cam-trace * { vector-effect: non-scaling-stroke; }
+.ct-disc { fill: var(--grid); stroke: var(--axis); stroke-width: 1; }
+.ct-cross { stroke: var(--axis); stroke-width: 0.5; opacity: 0.6; }
+.cam-trace polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ct-approach { stroke: var(--text-muted); stroke-width: 1.5; }
+.ct-hold { stroke: var(--dryfire); stroke-width: 3; }
+.ct-after { stroke: var(--series-1); stroke-width: 2; }
+.cam-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; }
+.cam-key span::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 4px; vertical-align: middle; }
+.k-approach::before { background: var(--text-muted); }
+.k-hold::before { background: var(--dryfire); }
+.k-after::before { background: var(--series-1); }
+.cam-focus { border: 1px solid var(--dryfire); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; }
+.cam-focus p { margin: 6px 0 0; }
+.cam-focus ol { padding-left: 18px; margin: 6px 0 0; }
+.cam-review { margin-top: 10px; }
+.cam-figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.cam-figures div { display: flex; flex-direction: column; }
+.cam-figure { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cam-figures .meta { font-size: 11px; margin: 0; }
+.cam-good { color: var(--good); }
+.dryfire-violet .sensor-targets { margin: 8px 0; }
+.cam-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 4px; }
+.cam-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.cam-thumb { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 3px; background: var(--page); color: var(--text-secondary); border: 1px solid var(--border); border-bottom: 3px solid var(--axis); border-radius: 8px; font: inherit; font-size: 11px; cursor: pointer; }
+.cam-strip .cam-thumb { flex: 0 0 72px; }
+.cam-thumb.hit { border-bottom-color: var(--good); }
+.cam-thumb.miss { border-bottom-color: var(--critical); }
+.cam-thumb[aria-pressed='true'] { outline: 2px solid var(--dryfire); outline-offset: -1px; color: var(--text-primary); }
+.cam-thumb .cam-trace { pointer-events: none; }
 
 .sensor-guide { background: var(--page); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
 .sensor-guide .sg-step { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -644,6 +684,14 @@ button.dev-switch { background: var(--critical); border-color: var(--critical); 
   font: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
 }
 .dryfire-timer-btn.alt { background: transparent; color: #fff; font-size: 15px; }
+/* The small one, floating above the bottom bar while a trainer is open. */
+.dryfire-timer.compact {
+  position: fixed; top: auto; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 20;
+  display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 6px 6px 14px; border-radius: 999px;
+}
+.dryfire-timer.compact.running { outline-width: 2px; outline-offset: -3px; }
+.dryfire-timer.compact .dryfire-timer-digits { font-size: 24px; margin: 0; letter-spacing: 0; }
+.dryfire-timer.compact .dryfire-timer-btn { width: auto; padding: 7px 14px; border-radius: 999px; font-size: 14px; }
 
 /* --- Range time on a metal bout ---------------------------------------- */
 .range-time {
@@ -861,3 +909,12 @@ button.season-ribbon__phase { cursor: pointer; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .race-session button.link:not(.danger) { color: var(--series-2); }
 }
+
+.cam-view { margin: 8px 0; }
+.cam-view.sideways svg { max-width: 360px; margin: 0 auto; }
+.cam-view svg { display: block; width: 100%; height: auto; border-radius: 10px; background: #000; }
+.cam-view .cv-dot { fill: none; stroke: #22c55e; stroke-width: 1.5; }
+.cam-view .cv-spot { fill: none; stroke: #f59e0b; stroke-width: 1.5; }
+.cam-view .cv-disc { fill: none; stroke: #f43f5e; stroke-width: 1; }
+.cam-view .cv-label { font-size: 9px; fill: #f43f5e; text-anchor: middle; dominant-baseline: middle; }
+.cam-view .cv-sights { fill: none; stroke: #3b82f6; stroke-width: 1.5; }
